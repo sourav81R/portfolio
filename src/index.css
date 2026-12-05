@@ -54,7 +54,7 @@ body,
 }
 
 body {
-  font-family: 'Inter', sans-serif;
+  font-family: 'Inter', 'Inter Fallback', sans-serif;
   @apply text-gray-900 transition-colors duration-300;
   background: transparent;
   -webkit-font-smoothing: antialiased;
@@ -103,7 +103,7 @@ section {
 }
 
 .display-poster {
-  font-family: 'Bebas Neue', 'Inter', sans-serif;
+  font-family: 'Bebas Neue', 'Inter', 'Inter Fallback', sans-serif;
   letter-spacing: 0.04em;
 }
 

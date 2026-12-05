@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
+import { SITE_URL } from '../constants/site'
 
-export const SITE_URL = 'https://sourav.is-a.dev'
+export { SITE_URL }
+
 const DEFAULT_TITLE = 'Sourav Chowdhury | Full Stack Developer in Kolkata'
 
 type PageMetadata = {

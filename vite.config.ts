@@ -2,6 +2,7 @@ import { defineConfig } from 'vitest/config'
 import { loadEnv } from 'vite'
 import sitemap from './scripts/sitemap'
 import { assistantDevApi } from './scripts/assistant-dev-api'
+import prerenderCaseStudies from './scripts/prerender'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -12,7 +13,7 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
-  plugins: [sitemap(), assistantDevApi()],
+  plugins: [sitemap(), prerenderCaseStudies(), assistantDevApi()],
   build: {
     // The certificate PDFs are large binaries that must stay as separate
     // cacheable files; inlining anything sizeable would push it into the JS

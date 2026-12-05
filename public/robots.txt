@@ -1,22 +1,28 @@
+# robots.txt for https://sourav.is-a.dev
+#
+# Everything public is crawlable. Only the assistant API is blocked: it is a
+# POST-only JSON endpoint with nothing to index.
+#
+# /dashboard is intentionally NOT disallowed here. It is kept out of search by
+# an `X-Robots-Tag: noindex` header (vercel.json) and a noindex meta tag. A
+# Disallow would stop Google from fetching the page and ever seeing that
+# noindex, so a linked /dashboard URL could still be indexed without content.
+
 User-agent: *
 Allow: /
+Disallow: /api/
 
-# The dashboard is a personal analytics view with no search value. Keeping it
-# out of the index concentrates crawl budget on the content that should rank.
-Disallow: /dashboard
-
-# Explicitly welcome the crawlers that build the entity/knowledge panel for a
-# person query, and the AI crawlers that increasingly answer "who is X".
-User-agent: Googlebot
+# AI search and answer crawlers are welcome: they increasingly answer
+# "who is Sourav Chowdhury", and should read the portfolio rather than guess.
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: PerplexityBot
+User-agent: Google-Extended
+User-agent: Applebot-Extended
 Allow: /
-Disallow: /dashboard
-
-User-agent: Googlebot-Image
-Allow: /
-Disallow: /dashboard
-
-User-agent: Bingbot
-Allow: /
-Disallow: /dashboard
+Disallow: /api/
 
 Sitemap: https://sourav.is-a.dev/sitemap.xml

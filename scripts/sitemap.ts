@@ -1,4 +1,5 @@
 import type { Plugin } from 'vite'
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -8,6 +9,8 @@ type SitemapEntry = {
   path: string
   changefreq: 'daily' | 'weekly' | 'monthly' | 'yearly'
   priority: string
+  /** Files whose last commit date becomes this URL's <lastmod>. */
+  sources: string[]
   /** Declared so the portrait is eligible for image results on the name query. */
   image?: { loc: string; title: string; caption: string }
 }
@@ -33,13 +36,35 @@ const readCaseStudySlugs = (root: string): string[] => {
   return slugs
 }
 
+/**
+ * Last commit date (YYYY-MM-DD) touching any of `sources`, or `fallback` when
+ * git is unavailable (e.g. a build from an exported archive).
+ *
+ * Google only trusts <lastmod> when it tracks real content changes. Stamping
+ * every URL with the build date on each deploy teaches it to ignore the
+ * field, which slows down re-crawling of pages that genuinely changed.
+ */
+const gitLastModified = (root: string, sources: string[], fallback: string): string => {
+  try {
+    const output = execFileSync('git', ['log', '-1', '--format=%cs', '--', ...sources], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim()
+    return /^\d{4}-\d{2}-\d{2}$/.test(output) ? output : fallback
+  } catch {
+    return fallback
+  }
+}
+
 const buildEntries = (root: string): SitemapEntry[] => [
   // The single-page site is the primary ranking target, so it carries top
-  // priority. /dashboard is deliberately absent: robots.txt disallows it.
+  // priority. /dashboard is deliberately absent: it is noindex.
   {
     path: '/',
     changefreq: 'weekly',
     priority: '1.0',
+    sources: ['index.html', 'src'],
     image: {
       // Versioned filename: Google caches image results by URL, so the photo
       // must change path to be re-crawled rather than served from its cache.
@@ -54,6 +79,7 @@ const buildEntries = (root: string): SitemapEntry[] => [
       path: `/case-studies/${slug}`,
       changefreq: 'monthly',
       priority: '0.8',
+      sources: ['src/data/caseStudies.ts', 'src/pages/CaseStudyPage.tsx', 'src/lib/caseStudySeo.ts'],
     })
   ),
 ]
@@ -76,11 +102,11 @@ export const renderSitemap = (root: string, lastmod: string): string => {
     })
 
   const urls = buildEntries(root)
-    .map(({ path, changefreq, priority, image }) =>
+    .map(({ path, changefreq, priority, image, sources }) =>
       [
         '  <url>',
         `    <loc>${SITE_URL}${path}</loc>`,
-        `    <lastmod>${lastmod}</lastmod>`,
+        `    <lastmod>${gitLastModified(root, sources, lastmod)}</lastmod>`,
         `    <changefreq>${changefreq}</changefreq>`,
         `    <priority>${priority}</priority>`,
         ...(image

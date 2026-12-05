@@ -4,7 +4,8 @@ import { AlertCircle, ArrowLeft, Calendar, CheckCircle2, ExternalLink, Github, W
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { caseStudyBySlug } from '../data/caseStudies'
 import { useAppStore } from '../store/useAppStore'
-import { usePageMetadata, SITE_URL } from '../hooks/usePageMetadata'
+import { usePageMetadata } from '../hooks/usePageMetadata'
+import { getCaseStudySeo } from '../lib/caseStudySeo'
 
 const CaseStudyPage = () => {
   const { slug } = useParams<{ slug: string }>()
@@ -21,48 +22,19 @@ const CaseStudyPage = () => {
    * loop. Every case study names Sourav Chowdhury as author and points back at
    * the homepage Person node, so these pages reinforce that one entity.
    */
-  const structuredData = useMemo(() => {
-    if (!study) return undefined
-
-    return {
-      '@context': 'https://schema.org',
-      '@type': 'Article',
-      headline: `${study.title} - Case Study`,
-      description: study.summary,
-      // study.image is either a root-relative public path or a bundled asset
-      // URL; resolve both against the site origin so the schema always carries
-      // an absolute URL, which is what Google requires here.
-      image: new URL(study.image, SITE_URL).toString(),
-      author: {
-        '@type': 'Person',
-        '@id': `${SITE_URL}/#person`,
-        name: 'Sourav Chowdhury',
-        url: `${SITE_URL}/`,
-      },
-      creator: { '@id': `${SITE_URL}/#person` },
-      publisher: { '@id': `${SITE_URL}/#person` },
-      mainEntityOfPage: {
-        '@type': 'WebPage',
-        '@id': `${SITE_URL}/case-studies/${study.slug}`,
-      },
-      about: study.tech,
-      inLanguage: 'en',
-      isPartOf: { '@id': `${SITE_URL}/#website` },
-    }
-  }, [study])
+  // study.image is either a root-relative public path or a bundled asset URL;
+  // getCaseStudySeo resolves both to the absolute URL Google requires. The
+  // same builder produces the prerendered HTML, so the two always agree.
+  const seo = useMemo(() => (study ? getCaseStudySeo(study, study.image) : undefined), [study])
 
   // Called before the early return so the hook order stays stable; the values
   // are placeholders when the slug is unknown and the page redirects anyway.
   usePageMetadata({
-    title: study
-      ? `${study.title} - Case Study by Sourav Chowdhury`
-      : 'Case Study - Sourav Chowdhury',
-    description: study
-      ? `${study.summary} Built with ${study.tech.slice(0, 4).join(', ')}.`
-      : 'Case study by Sourav Chowdhury, full stack developer.',
-    path: `/case-studies/${slug ?? ''}`,
+    title: seo?.title ?? 'Case Study - Sourav Chowdhury',
+    description: seo?.description ?? 'Case study by Sourav Chowdhury, full stack developer.',
+    path: seo?.path ?? `/case-studies/${slug ?? ''}`,
     noIndex: !study,
-    structuredData,
+    structuredData: seo?.structuredData,
   })
 
   if (!study) {

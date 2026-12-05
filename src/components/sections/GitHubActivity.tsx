@@ -7,10 +7,36 @@ import { getSectionRevealProps } from '../../lib/motion'
 const GITHUB_USERNAME = 'sourav81R'
 
 type GitHubStats = {
-  publicRepos: number
-  totalPRs: number
+  // null when GitHub could not be reached, so the UI shows a dash rather
+  // than a misleading zero.
+  publicRepos: number | null
+  totalPRs: number | null
   topLanguage: string
   languages: { name: string; percentage: number; color: string }[]
+}
+
+const STATS_CACHE_KEY = 'github-stats-v1'
+const STATS_CACHE_TTL_MS = 6 * 60 * 60 * 1000
+
+const readCachedStats = (): { stats: GitHubStats; savedAt: number } | null => {
+  try {
+    const raw = window.localStorage.getItem(STATS_CACHE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { stats?: GitHubStats; savedAt?: number }
+    return parsed.stats && typeof parsed.savedAt === 'number' && Array.isArray(parsed.stats.languages)
+      ? { stats: parsed.stats, savedAt: parsed.savedAt }
+      : null
+  } catch {
+    return null
+  }
+}
+
+const writeCachedStats = (stats: GitHubStats) => {
+  try {
+    window.localStorage.setItem(STATS_CACHE_KEY, JSON.stringify({ stats, savedAt: Date.now() }))
+  } catch {
+    // Storage can be full or disabled (private mode); the live numbers still render.
+  }
 }
 
 const LANGUAGE_COLORS: Record<string, string> = {
@@ -98,6 +124,10 @@ const GitHubActivity = () => {
           fetch(`https://api.github.com/search/issues?q=author:${GITHUB_USERNAME}+type:pr&per_page=1`),
         ])
 
+        // A rate-limited response is still valid JSON (an error object), so
+        // without this check it would render as "0 repositories".
+        if (!userRes.ok || !reposRes.ok || !prsRes.ok) throw new Error('GitHub API request failed')
+
         const userData = (await userRes.json()) as { public_repos?: number }
         const repos = (await reposRes.json()) as GitHubRepo[]
         const prData = (await prsRes.json()) as { total_count?: number }
@@ -105,21 +135,31 @@ const GitHubActivity = () => {
 
         if (cancelled) return
 
-        setStats({
-          publicRepos: userData.public_repos ?? 0,
-          totalPRs: prData.total_count ?? 0,
+        const nextStats: GitHubStats = {
+          publicRepos: userData.public_repos ?? null,
+          totalPRs: prData.total_count ?? null,
           topLanguage: languages[0]?.name ?? 'TypeScript',
           languages,
-        })
+        }
+        setStats(nextStats)
+        writeCachedStats(nextStats)
       } catch {
-        if (cancelled) return
+        if (cancelled || cached) return
         setStats({
-          publicRepos: 0,
-          totalPRs: 0,
+          publicRepos: null,
+          totalPRs: null,
           topLanguage: 'TypeScript',
           languages: toLanguageBreakdown([]),
         })
       }
+    }
+
+    // Unauthenticated GitHub search allows ~10 requests a minute per IP, so
+    // repeat visits reuse recent numbers instead of spending that quota.
+    const cached = readCachedStats()
+    if (cached) {
+      setStats(cached.stats)
+      if (Date.now() - cached.savedAt < STATS_CACHE_TTL_MS) return
     }
 
     fetchStats()
@@ -152,7 +192,7 @@ const GitHubActivity = () => {
       {
         icon: Github,
         label: 'Public Repositories',
-        value: stats?.publicRepos ?? '...',
+        value: stats ? stats.publicRepos ?? '—' : '...',
         color: 'text-purple-500',
       },
       {
@@ -165,7 +205,7 @@ const GitHubActivity = () => {
       {
         icon: GitPullRequest,
         label: 'Total PRs',
-        value: stats?.totalPRs ?? '...',
+        value: stats ? stats.totalPRs ?? '—' : '...',
         color: 'text-green-500',
       },
       {

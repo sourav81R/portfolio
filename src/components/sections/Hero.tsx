@@ -200,6 +200,10 @@ const BADGE_WORDS = [
   'COMPUTER SCIENCE ENGINEER',
 ]
 
+/** Shared by the live typing pill and its invisible width-reserving copies. */
+const BADGE_PILL_CLASS =
+  'inline-flex min-w-0 max-w-full items-center gap-2 rounded-full border border-white/18 bg-transparent px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-gray-700 dark:text-gray-100 sm:max-w-none sm:text-[13px] sm:tracking-[0.24em]'
+
 const TypingBadge = () => {
   const [index, setIndex] = useState(0)
   const [subIndex, setSubIndex] = useState(0)
@@ -441,9 +445,32 @@ const Hero = () => {
                 </span>
                 Currently @ Oneisok
               </span>
-              <span className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-full border border-white/18 bg-transparent px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-gray-700 dark:text-gray-100 sm:max-w-none sm:text-[13px] sm:tracking-[0.24em]">
-                <Sparkles size={14} />
-                <TypingBadge />
+              {/*
+                The row reserves room for the badge at its widest: invisible
+                full-size copies sit in the same grid cell as the live pill.
+                The visible pill still grows letter by letter, but it can no
+                longer outgrow its slot, wrap onto a new row, and push the
+                hero down (then back up while deleting) - a layout shift on
+                every typing cycle.
+              */}
+              <span className="inline-grid max-w-full grid-cols-[minmax(0,max-content)]">
+                {BADGE_WORDS.map((word) => (
+                  <span
+                    key={word}
+                    aria-hidden="true"
+                    className={`${BADGE_PILL_CLASS} invisible col-start-1 row-start-1`}
+                  >
+                    <Sparkles size={14} />
+                    <span className="whitespace-nowrap">
+                      {word}
+                      <span className="ml-1 inline-block">|</span>
+                    </span>
+                  </span>
+                ))}
+                <span className={`${BADGE_PILL_CLASS} col-start-1 row-start-1 justify-self-start`}>
+                  <Sparkles size={14} />
+                  <TypingBadge />
+                </span>
               </span>
             </motion.div>
 
@@ -705,8 +732,12 @@ const Hero = () => {
                       the only reliable way to invalidate that.
                     */}
                     <picture>
+                      {/* Width candidates must match the preload in
+                          index.html exactly, or the browser downloads the
+                          portrait twice. Regenerate with
+                          scripts/optimize-above-fold-images.js. */}
                       <source
-                        srcSet="/profile-2026.webp"
+                        srcSet="/profile-2026-400.webp 400w, /profile-2026-600.webp 600w, /profile-2026.webp 800w"
                         type="image/webp"
                         sizes="(min-width: 1024px) 304px, (min-width: 640px) 288px, 80vw"
                       />

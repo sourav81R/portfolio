@@ -4,6 +4,7 @@ import {
   CERTIFICATION_FACTS,
   EDUCATION_FACTS,
   EXPERIENCE_FACTS,
+  formatKnowledgeFact,
   getPortfolioCards,
   getProjectByText,
   normalize,
@@ -342,7 +343,7 @@ export const respond = (input: string, priorMemory: AssistantMemory = createAssi
     if (previousCard) {
       return finish(makeReply(`${previousCard.title}:\n${previousCard.body}`, {
         action: previousCard.section ? { type: 'navigate', target: previousCard.section } : undefined,
-        context: [`${previousCard.title}\n${previousCard.body}`],
+        context: [formatKnowledgeFact(previousCard)],
         chips: ['Show his projects', 'His tech stack', 'Contact Sourav'],
         handler: 'followup:knowledge-card',
       }), previousCard.section ?? priorMemory.lastTopic ?? undefined, null, null, previousCard.id)
@@ -497,13 +498,13 @@ export const respond = (input: string, priorMemory: AssistantMemory = createAssi
   if (results.length && (confidence >= SEARCH_CONFIDENCE_FLOOR || results[0].score >= SEARCH_SCORE_FLOOR)) {
     const best = results[0].card
     const related = results.slice(1, 4).map((entry) => entry.card.title)
-    return finish(makeReply(best.body, { confidence, action: best.section ? { type: 'navigate', target: best.section } : undefined, chips: related.length ? related.map((title) => `Tell me about ${title}`).slice(0, 3) : undefined, context: results.slice(0, 4).map((entry) => `${entry.card.title}\n${entry.card.body}`), handler: 'retrieval' }), best.section, null, null, best.id)
+    return finish(makeReply(best.body, { confidence, action: best.section ? { type: 'navigate', target: best.section } : undefined, chips: related.length ? related.map((title) => `Tell me about ${title}`).slice(0, 3) : undefined, context: results.slice(0, 4).map((entry) => formatKnowledgeFact(entry.card)), handler: 'retrieval' }), best.section, null, null, best.id)
   }
 
   const fallback = results.length
     ? `I could not confidently match that question to a portfolio fact. I found related information about ${results[0].card.title.toLowerCase()} and will check it before answering.`
     : 'I could not match that question confidently to a published portfolio fact. I will check the relevant profile and project details before answering.'
-  return finish(makeReply(fallback, { confidence, needsAI: true, context: results.slice(0, 4).map((entry) => `${entry.card.title}\n${entry.card.body}`), chips: ['Show his projects', 'His tech stack', 'Contact Sourav'], handler: 'fallback' }))
+  return finish(makeReply(fallback, { confidence, needsAI: true, context: results.slice(0, 4).map((entry) => formatKnowledgeFact(entry.card)), chips: ['Show his projects', 'His tech stack', 'Contact Sourav'], handler: 'fallback' }))
 }
 
 export const welcomeReply = (): AssistantReply => makeReply(
@@ -511,4 +512,4 @@ export const welcomeReply = (): AssistantReply => makeReply(
   { speak: '', chips: ['Show his projects', 'His tech stack', 'Is he open to work?'], handler: 'welcome' }
 )
 
-export const getKnowledgeContext = (question: string): string[] => searchPortfolio(question, 5).map(({ card }) => `${card.title}\n${card.body}`)
+export const getKnowledgeContext = (question: string): string[] => searchPortfolio(question, 5).map(({ card }) => formatKnowledgeFact(card))

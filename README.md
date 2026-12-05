@@ -7,8 +7,6 @@ in a single Vite app.
 
 **Live:** [sourav.is-a.dev](https://sourav.is-a.dev)
 
-## Preview
-
 ## What This App Includes
 
 - Single-page portfolio with lazy-mounted sections for faster first load
@@ -23,7 +21,7 @@ in a single Vite app.
 - PWA manifest, service worker, and install prompt support
 - Portfolio assistant with local project and profile knowledge, text and voice input, spoken replies, and optional AI fallback
 - Section-level and app-level error boundaries
-- Build-time sitemap generation plus structured data for search
+- Build-time sitemap generation, prerendered case-study HTML, and structured data for search
 
 ## Stack
 
@@ -44,17 +42,39 @@ The assistant answers portfolio questions from its local knowledge base, remembe
 
 The local Vite server and Vercel function both use the same server-side fallback. Set `GROQ_API_KEY` in `.env` for local development and in the Vercel project's server environment variables for production. The key must stay server-side and must not use a `VITE_` prefix. `GROQ_MODEL` is optional; see [`.env.example`](./.env.example) for the default model. Without a key, the local assistant continues to answer known portfolio questions.
 
+### Fact allowlist
+
+The browser picks which portfolio facts are relevant to a question and sends
+them as `context`, but [`api/assistant.ts`](./api/assistant.ts) only accepts
+strings that appear in the generated allowlist
+[`api/_portfolio-knowledge.ts`](./api/_portfolio-knowledge.ts). Anything else
+is dropped, so a direct caller cannot supply invented "facts" for the model to
+repeat. The serverless function cannot import `src/data` itself, because
+`projects.ts` imports an image that only Vite can resolve.
+
+**After editing projects, experience, skills, education or certifications, run
+`npm run assistant:knowledge`.** `knowledgeSnapshot.test.ts` fails while the
+allowlist is stale.
+
+Rate limiting prefers Vercel's own `x-vercel-forwarded-for` / `x-real-ip`
+headers over the client-extendable `x-forwarded-for`. The limits live in
+memory, so they are per serverless instance rather than global. Each Groq call
+has its own timeout inside a 6s total budget, which stays under the browser's
+6.5s wait.
+
 ### A note on the Vite setup
 
-`vite` is aliased to `rolldown-vite` through both `dependencies` and `overrides`
-in [`package.json`](./package.json), so the Rust-based Rolldown bundler replaces
-Rollup. Two consequences are worth knowing before changing the build:
+`vite` is aliased to `rolldown-vite` through both `devDependencies` and
+`overrides` in [`package.json`](./package.json), so the Rust-based Rolldown
+bundler replaces Rollup. Two consequences are worth knowing before changing the
+build:
 
 - **There is no `@vitejs/plugin-react`.** JSX is transformed by the bundler's
   built-in pipeline using the `"jsx": "react-jsx"` setting in
-  [`tsconfig.app.json`](./tsconfig.app.json). The only plugin in
-  [`vite.config.ts`](./vite.config.ts) is the local sitemap emitter. Adding the
-  React plugin back is unnecessary and would double-transform JSX.
+  [`tsconfig.app.json`](./tsconfig.app.json). The plugins in
+  [`vite.config.ts`](./vite.config.ts) are all local: the sitemap emitter, the
+  case-study prerender, and the dev-only `/api/assistant` middleware. Adding
+  the React plugin back is unnecessary and would double-transform JSX.
 - **Fast Refresh comes from the bundler, not the plugin.** If HMR behaves oddly,
   look at the `rolldown-vite` version rather than searching for React plugin
   options.
@@ -96,9 +116,10 @@ which is the part most likely to surprise you when editing a section:
   a 412px-wide viewport. This exists because a flat placeholder let a section
   grow by 1600px on mount and shove the page content down mid-read. **If you add
   or substantially resize a section, add or update its entry in that map.**
-- Deep links preload every section above the target hash, then realign
-  repeatedly (18 attempts, 80ms apart, always `immediate`) while lazy content
-  settles.
+- Deep links align once, `immediate`, on the next tick. Every section wrapper
+  exists from the first render and lazy sections reserve their height, so the
+  target is already in place; repeatedly re-aligning fought the visitor's own
+  scrolling.
 
 ## Key Files
 
@@ -109,15 +130,23 @@ which is the part most likely to surprise you when editing a section:
 - [`src/components/common/CommandPalette.tsx`](./src/components/common/CommandPalette.tsx) provides keyboard-driven navigation, ghost-suggestion autocomplete, and quick actions.
 - [`src/components/common/CursorSpiderEffect.tsx`](./src/components/common/CursorSpiderEffect.tsx) draws the cursor trail and the per-click colour-cycling web burst.
 - [`src/components/sections/Projects.tsx`](./src/components/sections/Projects.tsx) contains filtering, fuzzy search, modal previews, and drag-based project ordering.
-- [`src/components/sections/GitHubActivity.tsx`](./src/components/sections/GitHubActivity.tsx) fetches live stats from the public GitHub REST API. The calls are unauthenticated, so they are subject to the 60 requests/hour per-IP rate limit.
+- [`src/components/sections/GitHubActivity.tsx`](./src/components/sections/GitHubActivity.tsx) fetches live stats from the public GitHub REST API. The calls are unauthenticated (60 requests/hour per IP, and about 10/minute for the search call), so results are cached in `localStorage` for 6 hours. A refused request keeps the last good numbers, or shows a dash rather than a misleading zero.
 - [`src/components/common/ProjectFilterPanel.tsx`](./src/components/common/ProjectFilterPanel.tsx) is the projects filter UI: a segmented type control with live counts, search with clear/Escape, domain chips, a featured switch, and removable active-filter tags. It is purely presentational; all state stays in `Projects.tsx`.
 - [`src/hooks/useProjectDiscovery.ts`](./src/hooks/useProjectDiscovery.ts) centralizes project filtering and recommendation logic.
 - [`src/hooks/usePageMetadata.ts`](./src/hooks/usePageMetadata.ts) applies per-route title, description, and canonical URL.
+- [`src/lib/caseStudySeo.ts`](./src/lib/caseStudySeo.ts) builds a case study's title, description, canonical URL and JSON-LD; shared by the page and the build-time prerender.
+- [`src/lib/assistant/`](./src/lib/assistant/) holds the assistant: local knowledge and retrieval (`brain/`), the React hook, and speech services.
+- [`api/assistant.ts`](./api/assistant.ts) is the Vercel function for the optional Groq fallback.
 - [`src/providers/SmoothScrollProvider.tsx`](./src/providers/SmoothScrollProvider.tsx) uses Lenis for desktop pointers and native smooth scrolling for touch, reduced-motion, and constrained-network users.
 - [`src/hooks/useConstrainedNetwork.ts`](./src/hooks/useConstrainedNetwork.ts) detects data-saver and slow links so optional animation and idle chunk prefetching do not compete with page content.
 - [`src/store/useAppStore.ts`](./src/store/useAppStore.ts) stores recruiter mode, accent, analytics events, and project ordering.
 - [`scripts/sitemap.ts`](./scripts/sitemap.ts) is a Vite plugin that emits `sitemap.xml` at build time.
+- [`scripts/prerender.ts`](./scripts/prerender.ts) is a Vite plugin that emits `case-studies/<slug>/index.html` and adds case-study links to the homepage's crawler block.
+- [`scripts/assistant-dev-api.ts`](./scripts/assistant-dev-api.ts) serves `/api/assistant` from the Vite dev server using the same handler as Vercel.
+- [`scripts/generate-assistant-knowledge.mjs`](./scripts/generate-assistant-knowledge.mjs) regenerates the assistant's server-side fact allowlist.
+- [`scripts/vitest.mjs`](./scripts/vitest.mjs) launches Vitest with a normalised Windows drive letter (see Testing).
 - [`scripts/optimize-project-images.js`](./scripts/optimize-project-images.js) regenerates project covers from the sources in `assets/projects/`.
+- [`scripts/optimize-above-fold-images.js`](./scripts/optimize-above-fold-images.js) generates the hero portrait `srcset` widths and the navbar logo WebP.
 
 ## State
 
@@ -134,8 +163,8 @@ Two Zustand stores, deliberately separate:
   state only, intentionally not persisted.
 
 Analytics are entirely local. Nothing is sent anywhere; `/dashboard` visualizes
-the current browser's own `localStorage`, which is also why `robots.txt`
-disallows it.
+the current browser's own `localStorage`, which is also why it is kept out of
+search with a `noindex` (see SEO).
 
 ## Local Development
 
@@ -181,9 +210,13 @@ npm run test
 - `npm run preview` preview the production build locally
 - `npm run test` run the Vitest suite once
 - `npm run test:watch` run Vitest in watch mode
+- `npm run typecheck` type-check the app (`tsconfig.app.json`) and the Node
+  side: config, scripts, API (`tsconfig.node.json`)
+- `npm run assistant:knowledge` regenerate the assistant's fact allowlist after
+  content changes
 
-There is no `lint` or `typecheck` script. Type errors surface in the editor, or
-through `tsc` run directly; the build itself does not type-check.
+There is no `lint` script, and the build itself does not type-check, so run
+`npm run typecheck` before deploying.
 
 ## Testing
 
@@ -192,10 +225,27 @@ than markup:
 
 - [`src/lib/recommendations.test.ts`](./src/lib/recommendations.test.ts) (2 tests)
   covers the recommendation scoring that drives recruiter mode.
+- [`src/lib/sectionLoaders.test.ts`](./src/lib/sectionLoaders.test.ts) (4 tests)
+  covers the lazy-section loader map and that prefetching ignores unknown ids
+  and swallows failed imports.
 - [`src/components/layout/Navbar.test.tsx`](./src/components/layout/Navbar.test.tsx)
   (6 tests) covers the mobile menu contract: open, Escape-to-close,
   outside-tap-to-close, rapid toggling, and the close-then-scroll ordering.
   It asserts behaviour, not animation timings.
+- [`src/lib/assistant/knowledgeSnapshot.test.ts`](./src/lib/assistant/knowledgeSnapshot.test.ts)
+  (2 tests) fails when the assistant allowlist is stale.
+- [`src/lib/assistant/assistantApi.test.ts`](./src/lib/assistant/assistantApi.test.ts)
+  (3 tests) covers the API handler, including that invented context is dropped.
+- [`scripts/seo.test.ts`](./scripts/seo.test.ts) (6 tests) covers the homepage
+  JSON-LD, the case-study prerender, route modulepreloads and the sitemap.
+
+**Run tests through `npm test`, not `npx vitest` directly.** On Windows, a
+folder opened as `d:\...` (lowercase drive, as VS Code often does) makes Vitest
+load two copies of its runner, and every suite fails before running with
+`Cannot read properties of undefined (reading 'config')` or `No test suite
+found`. [`scripts/vitest.mjs`](./scripts/vitest.mjs) starts Vitest from the
+uppercase path. It cannot live in `vite.config.ts`, because Vitest reads the
+working directory before it loads any config.
 
 Note that `matchMedia` is stubbed to report no reduced-motion preference, so a
 real Lenis instance is constructed under test and `scrollTo` routes through it
@@ -214,6 +264,9 @@ Vitest is configured inside [`vite.config.ts`](./vite.config.ts) via
 
 ```text
 portfolio/
+  api/
+    assistant.ts           Vercel function: optional Groq fallback for the assistant
+    _portfolio-knowledge.ts  generated fact allowlist (npm run assistant:knowledge)
   assets/                  source art, kept out of the shipped bundle
     brand/                 logo source + regeneration notes
     profile/               full-resolution portrait source
@@ -224,10 +277,17 @@ portfolio/
     manifest.webmanifest   PWA manifest
     robots.txt             crawl rules, points at the sitemap
     sw.js                  service worker
+    fonts/                 self-hosted Inter + Bebas Neue (Latin woff2)
     favicon.ico, icon-*    generated app icons
   scripts/
-    sitemap.ts                  build-time sitemap generation
-    optimize-project-images.js  cover derivative pipeline
+    sitemap.ts                       build-time sitemap generation
+    prerender.ts                     build-time case-study HTML
+    seo.test.ts                      SEO regression tests
+    assistant-dev-api.ts             dev-server /api/assistant middleware
+    generate-assistant-knowledge.mjs assistant allowlist generator
+    vitest.mjs                       Windows-safe Vitest launcher
+    optimize-project-images.js       cover derivative pipeline
+    optimize-above-fold-images.js    hero portrait + navbar logo derivatives
   src/
     assets/                imported build-time assets
     components/
@@ -238,7 +298,7 @@ portfolio/
     constants/             shared UI maps and configuration
     data/                  project and case-study content
     hooks/                 reusable hooks
-    lib/                   search, recommendations, and motion helpers
+    lib/                   search, recommendations, motion, SEO helpers, and the assistant
     pages/                 route-level pages
     providers/             smooth scroll provider
     store/                 Zustand stores
@@ -258,13 +318,14 @@ replacing any image.
 
 Project and case-study content is data, not markup. Adding work means editing
 [`src/data/projects.ts`](./src/data/projects.ts) and, if it warrants a long-form
-write-up, [`src/data/caseStudies.ts`](./src/data/caseStudies.ts).
+write-up, [`src/data/caseStudies.ts`](./src/data/caseStudies.ts). Then run
+`npm run assistant:knowledge` so the assistant's server-side allowlist matches.
 
-There are currently 17 projects and 4 case studies. Each project carries two
+There are currently 18 projects and 4 case studies. Each project carries two
 classifications:
 
 - `type` - the primary filter in the projects section: `Frontend` (5),
-  `Full Stack` (5), or `Software` (7). Labels live in `projectTypeLabels` /
+  `Full Stack` (6), or `Software` (7). Labels live in `projectTypeLabels` /
   `projectTypeFilterLabels`, and the chip order is `projectTypes`, all in
   `projects.ts`. The chip counts come from `useProjectDiscovery` and respect the
   domain, featured, and search filters, so a count always matches what clicking
@@ -276,8 +337,9 @@ classifications:
 The grid is sorted by `recruiterPriority` (highest first), not by array position
 or by the drag order saved in `localStorage`. Drag order only breaks ties between
 equal priorities. The current order is TejViral (20), Voteniti (19), the
-Oneisok website (18), Satyanarayan Travel (17), Avatar Ink (16), Sonam's
-Clothing (15), and OneisOk Legal (14), followed by earlier work at 10 and below.
+Oneisok website (18), Satyanarayan Travel (17), Avatar Ink (16), Darjeeling
+Hair Company (15.5), Sonam's Clothing (15), and OneisOk Legal (14), followed by
+earlier work at 10 and below (where some ties exist and fall back to drag order).
 To promote a project, raise its `recruiterPriority`; keep the top values unique
 so ties do not fall back to per-visitor drag order.
 
@@ -288,14 +350,15 @@ so ties do not fall back to per-visitor drag order.
 - `pollroom`
 - `estateperks`
 
-A project links to its write-up via `caseStudySlug`. The sitemap reads slugs
-straight out of `caseStudies.ts`, so adding a case study is enough; there is no
-separate URL list to update.
+A project links to its write-up via `caseStudySlug`. The sitemap and the
+prerender both read slugs straight out of `caseStudies.ts`, so adding a case
+study is enough; there is no separate URL list to update.
 
 ### Closed-source work
 
 Professional and client work (Voteniti, the oneisok.co rebuild, OneisOk Legal,
-TejViral, Satyanarayan Travel, Avatar Ink, and Sonam's Clothing) is listed in
+TejViral, Satyanarayan Travel, Avatar Ink, Darjeeling Hair Company, and Sonam's
+Clothing) is listed in
 `projects.ts` but has no case-study route, since the source is not public.
 
 Two type fields are optional so closed-source work renders honestly rather than
@@ -341,21 +404,89 @@ two files stay opaque, and how to regenerate them.
   rather than importing the module, because `caseStudies.ts` imports an image
   asset that only Vite can resolve. **If the shape of that file changes, the
   build throws rather than silently emitting an empty sitemap.**
-- [`public/robots.txt`](./public/robots.txt) points at the sitemap and disallows
-  `/dashboard`.
+- Each URL's `<lastmod>` is the last **git commit** date of the files behind
+  it, not the build date. Stamping every URL on every deploy teaches Google to
+  ignore the field. Uncommitted edits therefore do not move `lastmod` until
+  they are committed; without git, the build date is used.
+- **Case studies are prerendered.** [`scripts/prerender.ts`](./scripts/prerender.ts)
+  emits `case-studies/<slug>/index.html` with that page's own title,
+  description, canonical URL, Open Graph tags, `Article` + `BreadcrumbList`
+  JSON-LD and crawler-visible text. Without it, every case-study URL served the
+  homepage HTML and canonical until JavaScript ran, which risks Google folding
+  those pages into the homepage. The metadata comes from
+  [`src/lib/caseStudySeo.ts`](./src/lib/caseStudySeo.ts), the same builder
+  `CaseStudyPage` uses, so raw and rendered HTML agree. It also adds links to
+  every case study inside the homepage's `#seo-fallback` block. The build
+  throws if `index.html` no longer has the tags it rewrites.
+- [`public/robots.txt`](./public/robots.txt) allows everything except `/api/`,
+  explicitly welcomes AI search crawlers, and points at the sitemap.
+  `/dashboard` is **not** disallowed on purpose. It is kept out of the index
+  by an `X-Robots-Tag: noindex` header in `vercel.json` plus a `noindex` meta
+  tag, and a robots `Disallow` would stop Google from ever seeing either.
 - [`index.html`](./index.html) carries the canonical URL and Person / WebSite /
   ProfilePage / BreadcrumbList JSON-LD. The `Person` node is written inline
   under `ProfilePage.mainEntity` rather than as an `@id` reference, because
   Google's ProfilePage validator does not resolve cross-node references; both
   copies share one `@id`, so JSON-LD merges them into a single node.
+  **Edit both copies together**: `scripts/seo.test.ts` fails if they differ.
+  Bump `ProfilePage.dateModified` when profile facts change.
 - [`vercel.json`](./vercel.json) 301-redirects the Vercel deployment host to the
   canonical domain so ranking signals are not split across duplicates.
 - Client-rendered routes set their own metadata via `usePageMetadata`.
 
-Fonts load through a non-blocking `<link>` in the head rather than an `@import`
-in CSS, and `/profile.jpg` is preloaded as the LCP image. Keep both in
-`index.html`; moving either back into CSS serialises the fetch behind the
-stylesheet and delays first paint.
+## Performance
+
+The notes below each fix a specific Lighthouse finding. Keep them in mind when
+editing the hero or `index.html`.
+
+### Fonts
+
+Inter (variable, weights 400-800) and Bebas Neue are **self-hosted** in
+`public/fonts/` (Latin subsets from `@fontsource`, OFL-1.1). They are
+preloaded, and their `@font-face` rules are inline in `index.html`, so they
+download alongside the JS instead of waiting for the CSS bundle. Google Fonts
+was a three-hop third-party chain (HTML -> fonts.googleapis.com CSS ->
+fonts.gstatic.com file). `vercel.json` caches `/fonts/*` for a year as
+immutable, so **give a changed font file a new name**.
+
+`Inter Fallback` is Arial with Inter's metrics (`size-adjust` and the overrides),
+so text that paints before Inter arrives takes nearly the same space and does
+not rewrap when the font swaps.
+
+To update a font: `npm install --no-save @fontsource-variable/inter
+@fontsource/bebas-neue`, copy the `*-latin-*` `.woff2` files into
+`public/fonts/`, and keep the filenames in the preloads and `@font-face`
+rules in step.
+
+### Images on first paint
+
+- The hero portrait ships 400w / 600w / 800w WebP via `srcset`. The preload in
+  `index.html` uses the **same** `imagesrcset` and `imagesizes`; if the two
+  disagree, the browser downloads the portrait twice.
+- The navbar logo is `logo-96.webp` (about 5 KB) rather than `icon-192.png`
+  (44 KB), which renders at 32 CSS px. `icon-192.png` stays for the manifest.
+- Regenerate both with `npm install --no-save sharp` then
+  `node scripts/optimize-above-fold-images.js`.
+
+### Route chunks
+
+Routes are lazy, so the browser would only discover the homepage `App` chunk
+after the entry script ran. `scripts/prerender.ts` adds `modulepreload` links
+for `App` and its imports to the homepage HTML, and for `CaseStudyPage` to the
+case-study pages, removing a round trip before the hero can render.
+
+### Layout stability (CLS)
+
+- `OpenToWorkBanner` reads its dismissed state **synchronously** and sets
+  `--banner-offset` in a layout effect. Showing it from a normal effect
+  inserted a 44px bar after first paint and pushed the page down.
+- `WordCycle` and the hero's typing badge **reserve the width of their longest
+  phrase** with invisible copies in the same grid cell. Growing text used to
+  rewrap the hero row and shift everything below it on every cycle. If you add
+  a longer phrase, nothing else needs changing.
+- Avoid reading layout (`getBoundingClientRect`, `offsetWidth`) synchronously
+  in mount effects; the navbar's first section measurement runs in
+  `requestAnimationFrame` for this reason (Lighthouse's "forced reflow").
 
 ## Service Worker
 
@@ -364,7 +495,7 @@ production. In development, `main.tsx` actively unregisters any existing worker
 and clears caches prefixed `sourav-portfolio-`, so a stale production worker
 cannot shadow the dev server.
 
-**Bump `CACHE_NAME` (currently `sourav-portfolio-v14`) whenever a cached asset
+**Bump `CACHE_NAME` (currently `sourav-portfolio-v19`) whenever a cached asset
 such as an icon changes**, or returning visitors keep the old copy.
 
 ## Deployment
@@ -372,7 +503,10 @@ such as an icon changes**, or returning visitors keep the old copy.
 Deployed on Vercel. [`vercel.json`](./vercel.json) handles:
 
 - the canonical-host 301 redirect
-- SPA rewrites, scoped to extension-less paths so real files still resolve
+- SPA rewrites, scoped to extension-less paths so real files still resolve.
+  Static files win over rewrites, so `/case-studies/<slug>` serves its
+  prerendered `index.html` and everything else falls back to the SPA shell
+- `X-Robots-Tag: noindex, follow` on `/dashboard`
 - immutable year-long caching for `/assets/*`, whose filenames are hashed
 - `must-revalidate` plus explicit content types for `robots.txt`, `sitemap.xml`,
   and `sw.js`, which must never be served stale

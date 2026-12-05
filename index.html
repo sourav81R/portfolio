@@ -18,8 +18,11 @@
       name="keywords"
       content="Sourav Chowdhury, Sourav Chowdhury portfolio, Full Stack Developer in Kolkata, MERN Stack Developer Kolkata, Next.js Developer Kolkata, React Developer Kolkata, Node.js Developer Kolkata, NestJS Developer Kolkata, AI application development Kolkata, TypeScript Developer, PostgreSQL, Oneisok Digital Solution, Voteniti, TejViral"
     />
+    <!--
+      A single robots tag. A separate googlebot tag is combined with this one
+      by Google anyway, so it only adds a second place for the two to drift.
+    -->
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-    <meta name="googlebot" content="index, follow" />
 
     <!--
       One canonical host. The site answers on both the apex domain and its
@@ -36,7 +39,7 @@
       content="Full Stack Developer in Kolkata building production apps with Next.js, React, Node.js, NestJS, MERN, PostgreSQL, and AI integrations."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale" content="en_IN" />
     <meta property="og:url" content="https://sourav.is-a.dev/" />
     <meta property="og:image" content="https://sourav.is-a.dev/og-preview-2026.png" />
     <meta property="og:image:width" content="1200" />
@@ -211,7 +214,7 @@
               "@id": "https://sourav.is-a.dev/#primaryimage"
             },
             "dateCreated": "2025-06-04T00:00:00+05:30",
-            "dateModified": "2026-11-22T00:00:00+05:30",
+            "dateModified": "2026-12-05T00:00:00+05:30",
             "mainEntity": {
               "@type": "Person",
               "@id": "https://sourav.is-a.dev/#person",
@@ -231,23 +234,23 @@
                 "@id": "https://sourav.is-a.dev/#primaryimage"
               },
               "jobTitle": "Full Stack Developer",
-            "worksFor": {
-              "@type": "Organization",
-              "name": "Oneisok Digital Solution",
-              "url": "https://www.oneisok.co",
-              "address": {
-                "@type": "PostalAddress",
-                "streetAddress": "141/1B, Lenin Sarani Road, Taltala",
-                "addressLocality": "Kolkata",
-                "addressRegion": "West Bengal",
-                "postalCode": "700013",
-                "addressCountry": "IN"
-              }
-            },
-            "alumniOf": {
-              "@type": "CollegeOrUniversity",
-              "name": "Greater Kolkata College of Engineering & Management"
-            },
+              "worksFor": {
+                "@type": "Organization",
+                "name": "Oneisok Digital Solution",
+                "url": "https://www.oneisok.co",
+                "address": {
+                  "@type": "PostalAddress",
+                  "streetAddress": "141/1B, Lenin Sarani Road, Taltala",
+                  "addressLocality": "Kolkata",
+                  "addressRegion": "West Bengal",
+                  "postalCode": "700013",
+                  "addressCountry": "IN"
+                }
+              },
+              "alumniOf": {
+                "@type": "CollegeOrUniversity",
+                "name": "Greater Kolkata College of Engineering & Management"
+              },
               "description": "Sourav Chowdhury is a Kolkata-based Full Stack Developer at Oneisok Digital Solution. He builds production web platforms with Next.js, React, TypeScript, Node.js, NestJS, PostgreSQL, and MERN technologies, and integrates AI-powered product features.",
               "disambiguatingDescription": "Full Stack Developer at Oneisok Digital Solution in Kolkata, India, working with Next.js, React, TypeScript, Node.js, NestJS, PostgreSQL, and AI-enabled product features.",
               "email": "mailto:souravchowdhury0203@gmail.com",
@@ -281,10 +284,13 @@
                 "NestJS",
                 "React Native",
                 "Tailwind CSS",
+                "PostgreSQL",
                 "MERN Stack",
                 "Full Stack Development",
                 "Web Development",
                 "REST APIs",
+                "Role-Based Access Control",
+                "Database Design",
                 "AI-powered application development",
                 "Large language model API integration"
               ],
@@ -337,26 +343,23 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
-    <!-- ================= Performance (Optional but Recommended) ================= -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-
     <!--
-      The font stylesheet is requested here rather than through an @import
-      inside index.css. An @import is only discovered once the CSS bundle has
-      downloaded and parsed, which serialises the font fetch behind it and
-      delays first paint; a link in the head is seen by the preload scanner
-      immediately and fetched in parallel.
+      ================= Fonts (self-hosted) =================
+      Served from our own origin rather than Google Fonts. The Google setup
+      was a three-hop chain (HTML -> fonts.googleapis.com CSS ->
+      fonts.gstatic.com file), each hop a new connection, which Lighthouse
+      reported as the network dependency tree and third-party cost.
 
-      It loads non-blocking (media="print" flipped to "all" on load) so text
-      paints in the fallback face right away instead of waiting on the
-      network, with a no-script fallback copy for clients without scripting.
+      Both files are preloaded, so they download in parallel with the JS that
+      renders the page and are normally ready before the first text paints.
+      The @font-face rules are inline (below) rather than in index.css, so the
+      browser knows about them before the CSS bundle arrives.
+
+      Latin subsets only; Inter is the variable font covering weights 400-800.
+      Files: public/fonts/, from @fontsource (OFL-1.1). See "Fonts" in README.md.
     -->
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'" />
-    <noscript>
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap" />
-    </noscript>
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin-var.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/bebas-neue-latin.woff2" crossorigin />
 
     <!--
       ================= First-paint flash =================
@@ -377,6 +380,41 @@
       crawler reads the markup exactly as before; a browser never shows it.
     -->
     <style>
+      @font-face {
+        font-family: 'Inter';
+        font-style: normal;
+        font-display: swap;
+        font-weight: 100 900;
+        src: url('/fonts/inter-latin-var.woff2') format('woff2-variations'),
+          url('/fonts/inter-latin-var.woff2') format('woff2');
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+          U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+          U+2215, U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: 'Bebas Neue';
+        font-style: normal;
+        font-display: swap;
+        font-weight: 400;
+        src: url('/fonts/bebas-neue-latin.woff2') format('woff2');
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+          U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+          U+2215, U+FEFF, U+FFFD;
+      }
+      /*
+        Arial scaled to Inter's metrics. If Inter arrives after first paint,
+        text drawn in this face takes almost the same space, so paragraphs do
+        not rewrap and push content around when the swap happens (CLS).
+      */
+      @font-face {
+        font-family: 'Inter Fallback';
+        src: local('Arial');
+        size-adjust: 107.4%;
+        ascent-override: 90.2%;
+        descent-override: 22.48%;
+        line-gap-override: 0%;
+      }
+
       #seo-fallback {
         position: absolute;
         width: 1px;
@@ -397,7 +435,15 @@
       the browser fetches the JPEG here and the WebP again for the element.
       `type` lets a non-WebP browser skip this hint and fall back cleanly.
     -->
-    <link rel="preload" as="image" href="/profile-2026.webp" type="image/webp" fetchpriority="high" />
+    <link
+      rel="preload"
+      as="image"
+      href="/profile-2026.webp"
+      imagesrcset="/profile-2026-400.webp 400w, /profile-2026-600.webp 600w, /profile-2026.webp 800w"
+      imagesizes="(min-width: 1024px) 304px, (min-width: 640px) 288px, 80vw"
+      type="image/webp"
+      fetchpriority="high"
+    />
   </head>
 
   <body class="bg-white dark:bg-black">

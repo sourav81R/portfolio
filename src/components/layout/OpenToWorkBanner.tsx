@@ -1,20 +1,29 @@
-import { useEffect, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { useSmoothScroll } from '../../providers/SmoothScrollProvider'
 
 const DISMISS_KEY = 'portfolio-open-to-work-dismissed'
 
+const readInitialVisibility = () => {
+  try {
+    return window.localStorage.getItem(DISMISS_KEY) !== 'true'
+  } catch {
+    return true
+  }
+}
+
 const OpenToWorkBanner = () => {
-  const [visible, setVisible] = useState(false)
+  // Read synchronously so the banner is part of the very first render.
+  // Starting hidden and showing it from an effect inserted a 44px bar after
+  // first paint and pushed the whole page down: a layout shift on every
+  // first visit.
+  const [visible, setVisible] = useState(readInitialVisibility)
   const { scrollTo } = useSmoothScroll()
 
-  useEffect(() => {
-    const dismissed = window.localStorage.getItem(DISMISS_KEY) === 'true'
-    setVisible(!dismissed)
-  }, [])
-
-  useEffect(() => {
+  // Layout effect: the fixed navbar's top offset must be correct in the
+  // first painted frame, or the navbar visibly drops by 44px.
+  useLayoutEffect(() => {
     document.documentElement.style.setProperty(
       '--banner-offset',
       visible ? '44px' : '0px'

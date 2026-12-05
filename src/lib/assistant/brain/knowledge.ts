@@ -228,6 +228,15 @@ export const getPortfolioCards = (): PortfolioCard[] => {
   return cache
 }
 
+/**
+ * The exact text a card contributes as assistant context. The server only
+ * accepts context strings in this form, from the generated allowlist in
+ * api/_portfolio-knowledge.ts, so keep every context producer on this helper.
+ */
+export const formatKnowledgeFact = (card: Pick<PortfolioCard, 'title' | 'body'>): string => `${card.title}\n${card.body}`
+
+export const getKnowledgeFacts = (): string[] => getPortfolioCards().map(formatKnowledgeFact)
+
 const STOP_WORDS = new Set('a an and are as at be but can could did do does for from had has have he her hers him his how i in is it its me my of on or our she so than that the their them there these they this those to was we were what when where which who why will with would you your'.split(' '))
 
 const SEARCH_SYNONYMS: Record<string, string[]> = {

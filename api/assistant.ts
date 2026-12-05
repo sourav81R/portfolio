@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { PORTFOLIO_FACTS } from './_portfolio-knowledge.js'
 
 type IncomingMessage = { role?: unknown; content?: unknown }
 type ApiRequest = {
@@ -17,6 +18,10 @@ const BACKUP_MODEL = 'openai/gpt-oss-120b'
 const MAX_MESSAGE_LENGTH = 400
 const MAX_HISTORY = 6
 const TIMEOUT_MS = 5000
+// The browser gives up after 6.5s, so the primary call plus any backup call
+// must finish inside this budget or the visitor never sees the answer.
+const TOTAL_BUDGET_MS = 6000
+const MIN_BACKUP_MS = 1000
 const CACHE_TTL_MS = 15 * 60 * 1000
 const CACHE_MAX_ENTRIES = 200
 const PER_IP_LIMIT = 10
@@ -52,16 +57,37 @@ const sanitizeHistory = (value: unknown): Array<{ role: 'user' | 'assistant'; co
     .map((item) => ({ role: item.role as 'user' | 'assistant', content: (item.content as string).slice(0, MAX_MESSAGE_LENGTH) }))
 }
 
+const KNOWN_FACTS = new Set(PORTFOLIO_FACTS)
+
+/*
+ * The browser chooses which facts are relevant, but it may only choose from
+ * the generated allowlist. Anything else is dropped, so a direct caller
+ * cannot supply invented "portfolio facts" for the model to repeat.
+ */
 const sanitizeContext = (value: unknown): string => {
   if (!Array.isArray(value)) return 'No matching portfolio facts were found.'
-  const lines = value
-    .filter((item): item is string => typeof item === 'string')
+  const lines = [...new Set(value)]
+    .filter((item): item is string => typeof item === 'string' && KNOWN_FACTS.has(item))
     .slice(0, 5)
     .map((item) => item.replace(/[\u0000-\u001f]/g, ' ').slice(0, 900))
   return lines.length ? lines.join('\n\n') : 'No matching portfolio facts were found.'
 }
 
-const makeCacheKey = (message: string, history: Array<{ role: 'user' | 'assistant'; content: string }>, facts: string): string =>
+const firstHeader = (value: string | string[] | undefined): string | undefined =>
+  (Array.isArray(value) ? value[0] : value)?.split(',')[0]?.trim() || undefined
+
+/*
+ * Prefer the headers Vercel's edge sets itself. A client can prepend its own
+ * entries to x-forwarded-for, so that header is only a last resort (for the
+ * local dev server, which has no edge in front of it).
+ */
+const getClientIp = (headers: ApiRequest['headers']): string =>
+  firstHeader(headers['x-vercel-forwarded-for']) ??
+  firstHeader(headers['x-real-ip']) ??
+  firstHeader(headers['x-forwarded-for']) ??
+  'unknown'
+
+const makeCacheKey =(message: string, history: Array<{ role: 'user' | 'assistant'; content: string }>, facts: string): string =>
   createHash('sha256').update(JSON.stringify([message.toLowerCase().replace(/\s+/g, ' ').trim(), history, facts])).digest('hex')
 
 const readCachedResponse = (key: string): string | null => {
@@ -101,8 +127,7 @@ export default async function handler(request: ApiRequest, response: ApiResponse
   const cached = readCachedResponse(cacheKey)
   if (cached) { response.status(200).json({ ok: true, text: cached, cached: true }); return }
 
-  const forwarded = request.headers['x-forwarded-for']
-  const ip = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim() || 'unknown'
+  const ip = getClientIp(request.headers)
   if (!takeRateLimitSlot(ip)) { response.status(429).json({ ok: false, reason: 'rate_limited' }); return }
 
   const systemPrompt = [
@@ -116,10 +141,15 @@ export default async function handler(request: ApiRequest, response: ApiResponse
     '', 'PORTFOLIO FACTS', facts,
   ].join('\n')
 
-  const abort = new AbortController()
-  const timeout = setTimeout(() => abort.abort(), TIMEOUT_MS)
+  const startedAt = Date.now()
+  const timers: Array<ReturnType<typeof setTimeout>> = []
   try {
-    const callModel = async (selectedModel: string) => fetch('https://api.groq.com/openai/v1/chat/completions', {
+    // Each call gets its own timeout, capped by what is left of the overall
+    // budget, so a slow primary call cannot leave the backup with no time.
+    const callModel = async (selectedModel: string, timeoutMs: number) => {
+      const abort = new AbortController()
+      timers.push(setTimeout(() => abort.abort(), timeoutMs))
+      return fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
@@ -134,12 +164,15 @@ export default async function handler(request: ApiRequest, response: ApiResponse
         stream: false,
       }),
       signal: abort.signal,
-    })
-    let result = await callModel(model)
+      })
+    }
+    let result = await callModel(model, TIMEOUT_MS)
     if (!result.ok && model !== BACKUP_MODEL) {
       const detail = await result.clone().text().catch(() => '')
-      if (result.status === 404 || /model.{0,30}(not found|decommission|does not exist)|unknown model/i.test(detail)) {
-        result = await callModel(BACKUP_MODEL)
+      const remainingMs = TOTAL_BUDGET_MS - (Date.now() - startedAt)
+      const modelUnavailable = result.status === 404 || /model.{0,30}(not found|decommission|does not exist)|unknown model/i.test(detail)
+      if (modelUnavailable && remainingMs >= MIN_BACKUP_MS) {
+        result = await callModel(BACKUP_MODEL, Math.min(TIMEOUT_MS, remainingMs))
       }
     }
     if (!result.ok) {
@@ -157,6 +190,6 @@ export default async function handler(request: ApiRequest, response: ApiResponse
     const reason = error instanceof Error && error.name === 'AbortError' ? 'timeout' : 'unavailable'
     response.status(200).json({ ok: false, reason })
   } finally {
-    clearTimeout(timeout)
+    timers.forEach(clearTimeout)
   }
 }

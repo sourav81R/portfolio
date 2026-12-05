@@ -310,7 +310,10 @@ const Navbar = () => {
     }
 
     sectionElements = readSections()
-    updateOnScroll()
+    // First measurement on the next frame, not synchronously here: reading
+    // rects straight after React's commit forced a layout mid-startup (a
+    // "forced reflow" in Lighthouse) before the browser had painted.
+    raf = window.requestAnimationFrame(updateOnScroll)
     window.addEventListener('scroll', onScroll, { passive: true })
     // Rotation and the mobile URL-bar collapse change geometry without
     // firing scroll, which would otherwise leave the active item stale.
@@ -433,7 +436,9 @@ const Navbar = () => {
             className="relative z-10 inline-flex shrink-0 items-center rounded-full transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
           >
             <img
-              src={resolvePublicAsset('/icon-192.png')}
+              // 96px WebP covers 3x displays at 32 CSS px; icon-192.png is
+              // 44 KB and stays only for the PWA manifest.
+              src={resolvePublicAsset('/logo-96.webp')}
               alt=""
               width={32}
               height={32}

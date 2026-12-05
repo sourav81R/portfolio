@@ -21,5 +21,6 @@
     "noEmit": true
   },
   "include": ["src"],
-  "exclude": ["node_modules"]
+  // Imports the Node serverless handler, so it is type-checked by tsconfig.node.json.
+  "exclude": ["node_modules", "src/lib/assistant/assistantApi.test.ts"]
 }
