@@ -12,7 +12,7 @@ import {
   useReducedMotion,
   type Transition,
 } from 'framer-motion'
-import { useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import {
   ExternalLink,
   Github,
@@ -159,6 +159,12 @@ const Projects = () => {
             </h2>
             <p className="mx-auto mt-2 max-w-2xl text-sm text-gray-600 dark:text-gray-400 sm:text-base">
               Live client products, platforms, and personal builds.
+            </p>
+            <p className="mx-auto mt-4 max-w-3xl text-sm leading-relaxed text-gray-700 dark:text-gray-300">
+              Sourav Chowdhury built the current <Link to="/case-studies/tejviral" className="underline">TejViral platform</Link>
+              {' '}and <Link to="/case-studies/voteniti" className="underline">Voteniti election-management platform</Link>
+              {' '}as a Full Stack Developer at Oneisok Digital Solution. Read the engineering case studies
+              for his contributions to frontend websites, full-stack applications, and software products.
             </p>
           </div>
 
@@ -348,6 +354,12 @@ const Projects = () => {
                           >
                             Preview
                           </button>
+                          <Link
+                            to={`/case-studies/${project.caseStudySlug ?? project.slug}`}
+                            className="rounded-full border border-sky-500/30 px-4 py-2 text-sm font-semibold text-sky-700 dark:text-sky-300"
+                          >
+                            Case study
+                          </Link>
                           {project.liveUrl && (
                             <a
                               href={project.liveUrl}
@@ -442,7 +454,6 @@ const ProjectModal = ({
   project: ProjectRecord
   onClose: () => void
 }) => {
-  const navigate = useNavigate()
   const titleId = useId()
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const [tab, setTab] = useState<'overview' | 'preview'>('overview')
@@ -595,15 +606,12 @@ const ProjectModal = ({
                       Open Live Demo
                     </a>
                   )}
-                  {project.caseStudySlug && (
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/case-studies/${project.caseStudySlug}`)}
+                    <Link
+                      to={`/case-studies/${project.caseStudySlug ?? project.slug}`}
                       className="rounded-full border border-sky-500/30 px-4 py-2 text-sm font-semibold text-sky-600 dark:text-sky-400"
                     >
                       Read Case Study
-                    </button>
-                  )}
+                    </Link>
                 </div>
               </div>
             </div>

@@ -12,6 +12,7 @@ type PageMetadata = {
   path: string
   /** Kept out of the index for pages with no search value. */
   noIndex?: boolean
+  ogType?: 'website' | 'article'
   /**
    * Optional JSON-LD injected for this route, keyed by `#page-schema`.
    * Case studies use it to declare Sourav Chowdhury as their author, which
@@ -49,6 +50,7 @@ export const usePageMetadata = ({
   description,
   path,
   noIndex,
+  ogType = 'website',
   structuredData,
 }: PageMetadata) => {
   useEffect(() => {
@@ -62,6 +64,7 @@ export const usePageMetadata = ({
     upsertMeta('meta[property="og:description"]', 'property', 'og:description').content =
       description
     upsertMeta('meta[property="og:url"]', 'property', 'og:url').content = canonicalUrl
+    upsertMeta('meta[property="og:type"]', 'property', 'og:type').content = ogType
     upsertMeta('meta[name="twitter:title"]', 'name', 'twitter:title').content = title
     upsertMeta('meta[name="twitter:description"]', 'name', 'twitter:description').content =
       description
@@ -98,7 +101,7 @@ export const usePageMetadata = ({
       // study's node behind would describe the wrong page after navigation.
       document.getElementById(PAGE_SCHEMA_ID)?.remove()
     }
-  }, [title, description, path, noIndex, structuredData])
+  }, [title, description, path, noIndex, ogType, structuredData])
 }
 
 export default usePageMetadata

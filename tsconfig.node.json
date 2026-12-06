@@ -10,5 +10,8 @@
     "strict": true,
     "noEmit": true
   },
-  "include": ["vite.config.ts", "scripts/**/*.ts", "api/**/*.ts", "src/lib/assistant/assistantApi.test.ts"]
+  "include": [
+    "vite.config.ts", "scripts/**/*.ts", "api/**/*.ts", "src/lib/assistant/assistantApi.test.ts",
+    "src/data/**/*.ts", "src/constants/*.ts", "src/lib/caseStudySeo.ts", "src/lib/publicAsset.ts", "src/vite-env.d.ts"
+  ]
 }

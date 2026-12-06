@@ -1,7 +1,5 @@
-import type { Plugin } from 'vite'
+import { createServer, type Plugin } from 'vite'
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 
 export const SITE_URL = 'https://sourav.is-a.dev'
 
@@ -13,27 +11,6 @@ type SitemapEntry = {
   sources: string[]
   /** Declared so the portrait is eligible for image results on the name query. */
   image?: { loc: string; title: string; caption: string }
-}
-
-/**
- * Case-study slugs are read out of the data file with a regex rather than
- * imported: caseStudies.ts imports an image asset, which only Vite can
- * resolve, so importing it from a plain build script would throw.
- */
-const readCaseStudySlugs = (root: string): string[] => {
-  const source = readFileSync(resolve(root, 'src/data/caseStudies.ts'), 'utf8')
-  const pattern = /^\s{4}slug:\s*'([^']+)'/gm
-  const slugs: string[] = []
-
-  for (let match = pattern.exec(source); match !== null; match = pattern.exec(source)) {
-    slugs.push(match[1])
-  }
-
-  if (slugs.length === 0) {
-    throw new Error('sitemap: no case-study slugs found - has caseStudies.ts changed shape?')
-  }
-
-  return slugs
 }
 
 /**
@@ -57,7 +34,7 @@ const gitLastModified = (root: string, sources: string[], fallback: string): str
   }
 }
 
-const buildEntries = (root: string): SitemapEntry[] => [
+const buildEntries = (slugs: string[]): SitemapEntry[] => [
   // The single-page site is the primary ranking target, so it carries top
   // priority. /dashboard is deliberately absent: it is noindex.
   {
@@ -74,17 +51,20 @@ const buildEntries = (root: string): SitemapEntry[] => [
         'Portrait of Sourav Chowdhury, a full stack developer based in Kolkata, India.',
     },
   },
-  ...readCaseStudySlugs(root).map(
+  ...slugs.map(
     (slug): SitemapEntry => ({
       path: `/case-studies/${slug}`,
       changefreq: 'monthly',
       priority: '0.8',
-      sources: ['src/data/caseStudies.ts', 'src/pages/CaseStudyPage.tsx', 'src/lib/caseStudySeo.ts'],
+      sources: ['src/data/projects.ts', 'src/data/caseStudies.ts', 'src/constants/education.ts', 'src/pages/CaseStudyPage.tsx', 'src/lib/caseStudySeo.ts'],
     })
   ),
 ]
 
-export const renderSitemap = (root: string, lastmod: string): string => {
+export const renderSitemap = (root: string, lastmod: string, slugs: string[]): string => {
+  if (!slugs.length || new Set(slugs).size !== slugs.length || slugs.some((slug) => !/^[a-z0-9-]+$/.test(slug))) {
+    throw new Error('sitemap: case-study slugs must be nonempty, unique and URL-safe')
+  }
   const escapeXml = (value: string) =>
     value.replace(/[&<>"']/g, (char) => {
       switch (char) {
@@ -101,7 +81,7 @@ export const renderSitemap = (root: string, lastmod: string): string => {
       }
     })
 
-  const urls = buildEntries(root)
+  const urls = buildEntries(slugs)
     .map(({ path, changefreq, priority, image, sources }) =>
       [
         '  <url>',
@@ -147,14 +127,26 @@ export default function sitemapPlugin(): Plugin {
     configResolved(config) {
       root = config.root
     },
-    generateBundle() {
+    async generateBundle() {
       const lastmod = new Date().toISOString().slice(0, 10)
-
-      this.emitFile({
-        type: 'asset',
-        fileName: 'sitemap.xml',
-        source: renderSitemap(root, lastmod),
+      const loader = await createServer({
+        root,
+        configFile: false,
+        logLevel: 'error',
+        optimizeDeps: { noDiscovery: true, include: [] },
+        server: { middlewareMode: true, hmr: false },
+        appType: 'custom',
       })
+      try {
+        const { caseStudies } = await loader.ssrLoadModule('/src/data/caseStudies.ts') as { caseStudies: { slug: string }[] }
+        this.emitFile({
+          type: 'asset',
+          fileName: 'sitemap.xml',
+          source: renderSitemap(root, lastmod, caseStudies.map((study) => study.slug)),
+        })
+      } finally {
+        await loader.close()
+      }
     },
   }
 }

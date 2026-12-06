@@ -1,4 +1,5 @@
 import resumeIqImage from '../assets/projects/resumeiq.jpeg'
+import { projects, type ProjectRecord } from './projects'
 
 export type CaseStudyMetric = {
   label: string
@@ -15,7 +16,7 @@ export type CaseStudy = {
   slug: string
   title: string
   role: string
-  duration: string
+  duration?: string
   summary: string
   tldr: {
     problem: string
@@ -31,9 +32,11 @@ export type CaseStudy = {
   github?: string
   demo?: string
   image: string
+  attribution?: string
+  questions?: { question: string; answer: string }[]
 }
 
-export const caseStudies: CaseStudy[] = [
+const detailedCaseStudies: CaseStudy[] = [
   {
     slug: 'resumeiq',
     title: 'ResumeIQ',
@@ -345,6 +348,50 @@ export const caseStudies: CaseStudy[] = [
     image: '/images/estate.jpeg',
   },
 ]
+
+const attributionFor = (project: ProjectRecord): string => {
+  if (project.slug === 'tejviral') {
+    return 'Sourav Chowdhury built the current TejViral platform as a Full Stack Developer at Oneisok Digital Solution. His work covers the platform rebuild, customer and vendor workspaces, marketing automation, commerce, PostgreSQL migration, and AWS deployment. TejViral was already live before this rebuild; this case study describes his engineering contribution to the current platform.'
+  }
+  if (project.slug === 'voteniti') {
+    return 'Sourav Chowdhury built Voteniti\'s election-management platform as a Full Stack Developer at Oneisok Digital Solution. His work includes the India-wide area hierarchy, election-scoped access control, PostgreSQL data layer, performance improvements, and public website with an admin CMS.'
+  }
+  return `Sourav Chowdhury contributed to ${project.title} as ${project.role}. ${project.solution}`
+}
+
+/** Reuse published project facts rather than maintaining a second copy of client work. */
+const projectCaseStudy = (project: ProjectRecord): CaseStudy => ({
+  slug: project.caseStudySlug ?? project.slug,
+  title: project.title,
+  role: project.role,
+  summary: project.description,
+  tldr: { problem: project.problem, built: project.solution, result: project.impact },
+  problem: [project.problem],
+  architecture: [{ title: 'Implementation and engineering contributions', items: project.points }],
+  impactMetrics: [{ label: 'Delivered outcome', value: project.type, detail: project.impact }],
+  keyDecisions: [project.solution],
+  learnings: project.learnings,
+  tech: project.tech,
+  github: project.github,
+  demo: project.liveUrl,
+  image: project.bgImage,
+})
+
+export const caseStudies: CaseStudy[] = [...projects]
+  .sort((a, b) => b.recruiterPriority - a.recruiterPriority)
+  .map((project) => {
+    const attribution = attributionFor(project)
+    const study = detailedCaseStudies.find((item) => item.slug === (project.caseStudySlug ?? project.slug))
+      ?? projectCaseStudy(project)
+    return {
+      ...study,
+      attribution,
+      questions: [
+        { question: project.slug === 'tejviral' ? 'Who built the current TejViral platform?' : project.slug === 'voteniti' ? 'Who built Voteniti?' : `What was Sourav Chowdhury's role in ${project.title}?`, answer: attribution },
+        { question: `What technologies were used for ${project.title}?`, answer: `The documented technology stack includes ${project.tech.join(', ')}. ${project.solution}` },
+      ],
+    }
+  })
 
 export const caseStudyBySlug: Record<string, CaseStudy> = caseStudies.reduce(
   (acc, item) => {

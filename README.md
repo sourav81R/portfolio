@@ -236,8 +236,9 @@ than markup:
   (2 tests) fails when the assistant allowlist is stale.
 - [`src/lib/assistant/assistantApi.test.ts`](./src/lib/assistant/assistantApi.test.ts)
   (3 tests) covers the API handler, including that invented context is dropped.
-- [`scripts/seo.test.ts`](./scripts/seo.test.ts) (6 tests) covers the homepage
-  JSON-LD, the case-study prerender, route modulepreloads and the sitemap.
+- [`scripts/seo.test.ts`](./scripts/seo.test.ts) (9 tests) covers the homepage
+  JSON-LD, the case-study prerender, route modulepreloads, the sitemap, full
+  project coverage, and TejViral/Voteniti attribution and college details.
 
 **Run tests through `npm test`, not `npx vitest` directly.** On Windows, a
 folder opened as `d:\...` (lowercase drive, as VS Code often does) makes Vitest
@@ -321,7 +322,7 @@ Project and case-study content is data, not markup. Adding work means editing
 write-up, [`src/data/caseStudies.ts`](./src/data/caseStudies.ts). Then run
 `npm run assistant:knowledge` so the assistant's server-side allowlist matches.
 
-There are currently 18 projects and 4 case studies. Each project carries two
+There are currently 18 projects and 18 case studies. Each project carries two
 classifications:
 
 - `type` - the primary filter in the projects section: `Frontend` (5),
@@ -343,29 +344,45 @@ earlier work at 10 and below (where some ties exist and fall back to drag order)
 To promote a project, raise its `recruiterPriority`; keep the top values unique
 so ties do not fall back to per-visitor drag order.
 
-### Case study slugs
+### Case study routes and attribution
 
-- `resumeiq`
-- `foodooza`
-- `pollroom`
-- `estateperks`
+Every project has a `/case-studies/<slug>` route, covering Frontend, Full Stack,
+and Software work. The route uses `caseStudySlug` when supplied, otherwise the
+project's own slug. Existing long-form studies retain their editorial content;
+the remaining studies reuse the published problem, solution, contributions,
+outcome, stack, and learnings from `projects.ts` to avoid content drift.
 
-A project links to its write-up via `caseStudySlug`. The sitemap and the
-prerender both read slugs straight out of `caseStudies.ts`, so adding a case
-study is enough; there is no separate URL list to update.
+TejViral (`/case-studies/tejviral`) and Voteniti (`/case-studies/voteniti`) have
+explicit developer attribution and visible questions answering who built them.
+TejViral credits Sourav for the current platform rebuild, not its original
+founding. Voteniti credits his full-stack work at Oneisok Digital Solution.
+Team projects retain their narrower contribution roles. Do not add unsupported
+ownership claims, client testimonials, traffic figures, or performance metrics.
+
+Both sitemap and prerender load the actual case-study collection through Vite's
+SSR loader, including derived studies. There is no separate URL list to update.
+Project cards and modals expose real links to the case studies.
+The prerender plugin also maps extensionless case-study URLs to their generated
+HTML in `npm run preview`, matching the explicit Vercel rewrite.
+
+College details live in `src/constants/education.ts` and appear in Education,
+the case-study author biography, and the assistant. The homepage's two Person
+JSON-LD copies also include the college's address; keep them in sync. The campus
+location was checked against [GKCEM's contact page](https://www.gkcem.ac.in/contact-us/).
 
 ### Closed-source work
 
 Professional and client work (Voteniti, the oneisok.co rebuild, OneisOk Legal,
 TejViral, Satyanarayan Travel, Avatar Ink, Darjeeling Hair Company, and Sonam's
 Clothing) is listed in
-`projects.ts` but has no case-study route, since the source is not public.
+`projects.ts` and now has public case studies describing the published engineering
+contributions. Private repositories and unpublished implementation details remain private.
 
 Two type fields are optional so closed-source work renders honestly rather than
 linking somewhere dead:
 
 - `ProjectRecord.github` - omitted for all closed-source work, whose cards show
-  only "Open Live Demo". The GitHub action is skipped when there is no repo.
+  live-demo and case-study links. The GitHub action is skipped when there is no repo.
 - `ExperienceEntry.credential` - the current role has no completion
   certificate, so its card renders a single "View Details" action.
 
@@ -400,18 +417,18 @@ two files stay opaque, and how to regenerate them.
 
 - `sitemap.xml` is generated during `npm run build` from the case-study data in
   [`src/data/caseStudies.ts`](./src/data/caseStudies.ts), so it cannot drift out
-  of sync when a case study is added. The plugin parses slugs with a regex
-  rather than importing the module, because `caseStudies.ts` imports an image
-  asset that only Vite can resolve. **If the shape of that file changes, the
-  build throws rather than silently emitting an empty sitemap.**
+  of sync when a case study is added. The plugin loads the collection through
+  Vite, which resolves its image imports, and rejects empty, duplicate, or
+  invalid slugs before emitting the sitemap.
 - Each URL's `<lastmod>` is the last **git commit** date of the files behind
   it, not the build date. Stamping every URL on every deploy teaches Google to
   ignore the field. Uncommitted edits therefore do not move `lastmod` until
   they are committed; without git, the build date is used.
 - **Case studies are prerendered.** [`scripts/prerender.ts`](./scripts/prerender.ts)
   emits `case-studies/<slug>/index.html` with that page's own title,
-  description, canonical URL, Open Graph tags, `Article` + `BreadcrumbList`
-  JSON-LD and crawler-visible text. Without it, every case-study URL served the
+  description, canonical URL, Open Graph tags, `Article`, project `CreativeWork`,
+  and `BreadcrumbList` JSON-LD. Full contributions, outcomes, questions, author
+  attribution, and college details are present before JavaScript runs. Without it, every case-study URL served the
   homepage HTML and canonical until JavaScript ran, which risks Google folding
   those pages into the homepage. The metadata comes from
   [`src/lib/caseStudySeo.ts`](./src/lib/caseStudySeo.ts), the same builder
@@ -504,9 +521,23 @@ Deployed on Vercel. [`vercel.json`](./vercel.json) handles:
 
 - the canonical-host 301 redirect
 - SPA rewrites, scoped to extension-less paths so real files still resolve.
-  Static files win over rewrites, so `/case-studies/<slug>` serves its
-  prerendered `index.html` and everything else falls back to the SPA shell
+  An explicit case-study rewrite serves `/case-studies/<slug>/index.html`
+  before the generic SPA rewrite, so crawlers receive the page's own HTML
 - `X-Robots-Tag: noindex, follow` on `/dashboard`
 - immutable year-long caching for `/assets/*`, whose filenames are hashed
 - `must-revalidate` plus explicit content types for `robots.txt`, `sitemap.xml`,
   and `sw.js`, which must never be served stale
+
+### Search rollout after deployment
+
+After deploying, inspect `/case-studies/tejviral` and `/case-studies/voteniti`
+in Google Search Console, confirm Google sees their own canonical URLs, and
+submit `https://sourav.is-a.dev/sitemap.xml`. Request indexing of the two priority
+pages. Monitor impressions and queries rather than assuming a fixed ranking.
+Where authorized, an accurate developer credit on the TejViral and Voteniti
+websites linking to these case studies can corroborate the portfolio's attribution.
+Changes to those external sites are not part of this repository.
+
+Structured data describes visible facts; it does not guarantee indexing,
+rich results, a particular answer snippet, or first place. See
+[Google's SEO Starter Guide](https://developers.google.com/search/docs/fundamentals/seo-starter-guide).

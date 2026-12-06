@@ -26,10 +26,15 @@ export type CaseStudySeo = {
 export const getCaseStudySeo = (study: CaseStudy, imageUrl: string): CaseStudySeo => {
   const path = `/case-studies/${study.slug}`
   const canonicalUrl = `${SITE_URL}${path}`
+  const description = study.slug === 'tejviral'
+    ? 'Sourav Chowdhury built the current TejViral platform at Oneisok Digital Solution. Explore the Next.js rebuild, PostgreSQL migration, commerce, and AWS deployment.'
+    : study.slug === 'voteniti'
+      ? 'Sourav Chowdhury built Voteniti at Oneisok Digital Solution. Explore the election-management platform, India-wide hierarchy, scoped access, and PostgreSQL design.'
+      : `${study.title}: a case study by Sourav Chowdhury. ${study.summary}`
 
   return {
     title: `${study.title} - Case Study by Sourav Chowdhury`,
-    description: `${study.summary} Built with ${study.tech.slice(0, 4).join(', ')}.`,
+    description,
     path,
     canonicalUrl,
     structuredData: {
@@ -52,10 +57,24 @@ export const getCaseStudySeo = (study: CaseStudy, imageUrl: string): CaseStudySe
           creator: { '@id': `${SITE_URL}/#person` },
           publisher: { '@id': `${SITE_URL}/#person` },
           mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
-          about: study.tech,
+          about: { '@id': `${canonicalUrl}#project` },
           keywords: study.tech.join(', '),
           inLanguage: 'en',
           isPartOf: { '@id': `${SITE_URL}/#website` },
+        },
+        {
+          '@type': 'CreativeWork',
+          '@id': `${canonicalUrl}#project`,
+          name: study.title,
+          description: study.attribution ?? study.summary,
+          url: study.demo ?? canonicalUrl,
+          contributor: {
+            '@type': 'Person',
+            '@id': `${SITE_URL}/#person`,
+            name: 'Sourav Chowdhury',
+            url: `${SITE_URL}/`,
+          },
+          subjectOf: { '@id': `${canonicalUrl}#article` },
         },
         {
           '@type': 'BreadcrumbList',

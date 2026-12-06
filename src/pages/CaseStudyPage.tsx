@@ -6,6 +6,7 @@ import { caseStudyBySlug } from '../data/caseStudies'
 import { useAppStore } from '../store/useAppStore'
 import { usePageMetadata } from '../hooks/usePageMetadata'
 import { getCaseStudySeo } from '../lib/caseStudySeo'
+import { COLLEGE } from '../constants/education'
 
 const CaseStudyPage = () => {
   const { slug } = useParams<{ slug: string }>()
@@ -34,6 +35,7 @@ const CaseStudyPage = () => {
     description: seo?.description ?? 'Case study by Sourav Chowdhury, full stack developer.',
     path: seo?.path ?? `/case-studies/${slug ?? ''}`,
     noIndex: !study,
+    ogType: 'article',
     structuredData: seo?.structuredData,
   })
 
@@ -100,10 +102,10 @@ const CaseStudyPage = () => {
               <span className="px-2.5 py-1 rounded-full text-xs border border-green-500/40 text-green-600 dark:text-green-400">
                 Case Study
               </span>
-              <span className="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+              {study.duration && <span className="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
                 <Calendar size={14} />
                 {study.duration}
-              </span>
+              </span>}
             </div>
 
             <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 dark:text-white">
@@ -115,6 +117,10 @@ const CaseStudyPage = () => {
             <p className="mt-4 text-sm sm:text-base text-gray-700 dark:text-gray-300 leading-relaxed">
               {study.summary}
             </p>
+            <p className="mt-4 text-sm text-gray-600 dark:text-gray-400">
+              By <Link to="/" className="underline">Sourav Chowdhury</Link> · {study.role}
+            </p>
+            <p className="mt-3 leading-relaxed text-gray-700 dark:text-gray-300">{study.attribution}</p>
 
             <div className="mt-6 flex flex-wrap gap-2">
               {study.tech.map((tech) => (
@@ -159,7 +165,7 @@ const CaseStudyPage = () => {
             <BulletList items={study.problem} />
           </InfoCard>
 
-          <InfoCard title="Impact Metrics">
+          <InfoCard title="Outcomes and project scope">
             <div className="space-y-3">
               {study.impactMetrics.map((metric) => (
                 <div
@@ -203,6 +209,26 @@ const CaseStudyPage = () => {
 
           <InfoCard title="What I Learned">
             <BulletList items={study.learnings} />
+          </InfoCard>
+        </section>
+        <section className="mt-8">
+          <InfoCard title="Project questions">
+            {study.questions?.map(({ question, answer }) => (
+              <div key={question} className="mb-5 last:mb-0">
+                <h3 className="font-semibold">{question}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-gray-700 dark:text-gray-300">{answer}</p>
+              </div>
+            ))}
+          </InfoCard>
+        </section>
+        <section className="mt-8">
+          <InfoCard title="About the developer">
+            <p className="text-sm leading-relaxed">
+              <Link to="/" className="underline">Sourav Chowdhury</Link> is a Full Stack Developer in Kolkata
+              and a Computer Science &amp; Engineering graduate (2022–2026) of{' '}
+              <a href={COLLEGE.url} className="underline">{COLLEGE.name} ({COLLEGE.shortName})</a>, {COLLEGE.location}.
+            </p>
+            <Link to="/#projects" className="mt-4 inline-block text-sm underline">Explore all project case studies</Link>
           </InfoCard>
         </section>
       </div>

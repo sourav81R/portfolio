@@ -1,5 +1,8 @@
 import { createServer, type Plugin, type Rollup } from 'vite'
+import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { SITE_URL } from './sitemap'
+import { COLLEGE } from '../src/constants/education'
 
 type OutputAsset = Rollup.OutputAsset
 type OutputBundle = Rollup.OutputBundle
@@ -9,10 +12,17 @@ type CaseStudyLike = {
   title: string
   summary: string
   role: string
-  duration: string
+  duration?: string
   tech: string[]
   tldr: { problem: string; built: string; result: string }
   image: string
+  attribution?: string
+  problem?: string[]
+  architecture?: { title: string; items: string[] }[]
+  impactMetrics?: { label: string; value: string; detail: string }[]
+  keyDecisions?: string[]
+  learnings?: string[]
+  questions?: { question: string; answer: string }[]
 }
 
 type SeoLike = {
@@ -108,10 +118,14 @@ export const renderCaseStudyHtml = (template: string, study: CaseStudyLike, seo:
       '<div id="seo-fallback">',
       `      <h1>${escapeHtml(study.title)} - Case Study by Sourav Chowdhury</h1>`,
       `      <p>${escapeHtml(study.summary)}</p>`,
-      `      <p>Role: ${escapeHtml(study.role)} (${escapeHtml(study.duration)}). Technologies: ${escapeHtml(study.tech.join(', '))}.</p>`,
+      `      <p>By <a href="${SITE_URL}/">Sourav Chowdhury</a></p>`,
+      ...(study.attribution ? [`      <p>${escapeHtml(study.attribution)}</p>`] : []),
+      `      <p>Role: ${escapeHtml(study.role)}${study.duration ? ` (${escapeHtml(study.duration)})` : ''}. Technologies: ${escapeHtml(study.tech.join(', '))}.</p>`,
       `      <p>Problem: ${escapeHtml(study.tldr.problem)}</p>`,
       `      <p>What was built: ${escapeHtml(study.tldr.built)}</p>`,
       `      <p>Result: ${escapeHtml(study.tldr.result)}</p>`,
+      ...renderStudyDetails(study),
+      `      <h2>About the developer</h2><p>Sourav Chowdhury is a Full Stack Developer in Kolkata and a Computer Science &amp; Engineering graduate (2022–2026) of <a href="${COLLEGE.url}">${escapeHtml(COLLEGE.name)} (${COLLEGE.shortName})</a>, ${escapeHtml(COLLEGE.location)}.</p>`,
       `      <p><a href="${SITE_URL}/">Sourav Chowdhury - Full Stack Developer portfolio</a></p>`,
       '    </div>',
     ].join('\n'),
@@ -119,6 +133,18 @@ export const renderCaseStudyHtml = (template: string, study: CaseStudyLike, seo:
   )
 
   return html
+}
+
+const renderStudyDetails = (study: CaseStudyLike): string[] => {
+  const list = (items: string[]) => `<ul>${items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`
+  return [
+    ...(study.problem ? [`<h2>Problem</h2>${list(study.problem)}`] : []),
+    ...(study.architecture ?? []).map((section) => `<h2>${escapeHtml(section.title)}</h2>${list(section.items)}`),
+    ...(study.impactMetrics ?? []).map((metric) => `<h2>${escapeHtml(metric.label)}</h2><p>${escapeHtml(metric.value)}: ${escapeHtml(metric.detail)}</p>`),
+    ...(study.keyDecisions ? [`<h2>Key decisions</h2>${list(study.keyDecisions)}`] : []),
+    ...(study.learnings ? [`<h2>What I learned</h2>${list(study.learnings)}`] : []),
+    ...(study.questions ?? []).map(({ question, answer }) => `<h2>${escapeHtml(question)}</h2><p>${escapeHtml(answer)}</p>`),
+  ]
 }
 
 /**
@@ -191,8 +217,18 @@ export default function prerenderCaseStudies(): Plugin {
 
   return {
     name: 'prerender-case-studies',
-    apply: 'build',
     enforce: 'post',
+    configurePreviewServer(server) {
+      // Match the production rewrite before Vite's SPA fallback serves index.html.
+      server.middlewares.use((request, _response, next) => {
+        const url = new URL(request.url ?? '/', 'http://localhost')
+        const match = url.pathname.match(/^\/case-studies\/([a-z0-9-]+)\/?$/)
+        if (match && existsSync(resolve(server.config.root, server.config.build.outDir, 'case-studies', match[1], 'index.html'))) {
+          request.url = `/case-studies/${match[1]}/index.html${url.search}`
+        }
+        next()
+      })
+    },
     configResolved(config) {
       root = config.root
     },
@@ -205,6 +241,7 @@ export default function prerenderCaseStudies(): Plugin {
       const loader = await createServer({
         root,
         configFile: false,
+        optimizeDeps: { noDiscovery: true, include: [] },
         logLevel: 'error',
         server: { middlewareMode: true, hmr: false },
         appType: 'custom',

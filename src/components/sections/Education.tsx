@@ -9,12 +9,13 @@ import {
   type MotionValue,
 } from 'framer-motion'
 import { getSectionRevealProps } from '../../lib/motion'
+import { COLLEGE } from '../../constants/education'
 
 const educationData = [
   {
     degree: 'Bachelor of Technology (B.Tech)',
     field: 'Computer Science & Engineering',
-    school: 'Greater Kolkata College of Engineering & Management',
+    school: COLLEGE.name,
     year: '2022 - 2026',
     grade: 'CGPA: 7.85',
     status: 'Completed',
@@ -221,6 +222,12 @@ const EducationCard = ({
               <School size={16} className="shrink-0" />
               {edu.school}
             </p>
+            {edu.school === COLLEGE.name && (
+              <p className="mt-2 text-sm text-gray-600 dark:text-gray-400 sm:pl-[3.4rem]">
+                <a href={COLLEGE.url} target="_blank" rel="noopener noreferrer" className="underline">{COLLEGE.shortName}</a>
+                {' · '}{COLLEGE.location} — {COLLEGE.postalCode}
+              </p>
+            )}
           </div>
 
           <div className="relative flex shrink-0 flex-row flex-wrap gap-2 sm:flex-col sm:items-end">

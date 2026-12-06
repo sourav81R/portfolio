@@ -3,6 +3,9 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { addCaseStudyLinks, addModulePreloads, renderCaseStudyHtml } from './prerender'
 import { renderSitemap } from './sitemap'
+import { caseStudies } from '../src/data/caseStudies'
+import { projects } from '../src/data/projects'
+import { getCaseStudySeo } from '../src/lib/caseStudySeo'
 
 const root = resolve(__dirname, '..')
 const indexHtml = readFileSync(resolve(root, 'index.html'), 'utf8')
@@ -75,12 +78,40 @@ describe('case-study prerender', () => {
 
 describe('sitemap', () => {
   it('lists the homepage and every case study with a valid lastmod', () => {
-    const xml = renderSitemap(root, '2026-01-01')
+    const xml = renderSitemap(root, '2026-01-01', caseStudies.map((item) => item.slug))
     expect(xml).toContain('<loc>https://sourav.is-a.dev/</loc>')
     expect(xml).toContain('<loc>https://sourav.is-a.dev/case-studies/resumeiq</loc>')
     expect(xml).not.toContain('/dashboard')
+    for (const item of caseStudies) expect(xml).toContain(`<loc>https://sourav.is-a.dev/case-studies/${item.slug}</loc>`)
     for (const [, date] of xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)) {
       expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     }
+  })
+})
+
+describe('project attribution and discovery', () => {
+  it('provides one case study for every project and preserves contribution scope', () => {
+    expect(new Set(caseStudies.map((item) => item.slug)).size).toBe(projects.length)
+    for (const project of projects) {
+      const item = caseStudies.find((entry) => entry.slug === (project.caseStudySlug ?? project.slug))
+      expect(item?.role).toBe(project.role)
+      expect(item?.attribution).toContain('Sourav Chowdhury')
+    }
+    expect(caseStudies.find((item) => item.slug === 'verifyai')?.attribution).toContain('Team Member & Frontend Lead')
+  })
+
+  it.each(['tejviral', 'voteniti'])('serves %s attribution, full contributions and college details before JavaScript', (slug) => {
+    const item = caseStudies.find((entry) => entry.slug === slug)!
+    const metadata = getCaseStudySeo(item, item.image)
+    const html = renderCaseStudyHtml(indexHtml, item, metadata)
+    expect(html).toContain('Sourav Chowdhury built')
+    expect(html).toContain('Oneisok Digital Solution')
+    expect(html).toContain('Who built')
+    expect(html).toContain('Baruipur')
+    expect(html).toContain('Greater Kolkata College of Engineering &amp; Management')
+    expect(html).toContain('Implementation and engineering contributions')
+    expect(metadata.structuredData).toMatchObject({ '@graph': expect.arrayContaining([
+      expect.objectContaining({ '@type': 'CreativeWork', contributor: expect.objectContaining({ name: 'Sourav Chowdhury' }) }),
+    ]) })
   })
 })

@@ -1,4 +1,5 @@
 import { projects, type ProjectRecord } from '../../../data/projects'
+import { COLLEGE } from '../../../constants/education'
 
 export type PortfolioCardKind = 'project' | 'skill' | 'experience' | 'education' | 'certification' | 'about' | 'contact' | 'section' | 'faq'
 
@@ -63,7 +64,7 @@ export const EXPERIENCE_FACTS = [
 ] as const
 
 export const EDUCATION_FACTS = [
-  { degree: 'B.Tech, Computer Science & Engineering', institution: 'Greater Kolkata College of Engineering & Management', period: '2022–2026', result: 'CGPA 7.85' },
+  { degree: 'B.Tech, Computer Science & Engineering', institution: `${COLLEGE.name} (${COLLEGE.shortName}), ${COLLEGE.location}`, period: '2022–2026', result: 'CGPA 7.85' },
   { degree: 'Higher Secondary, Science', institution: 'Shyamnagar Sri Ramkrishna Vidyamandir', period: '2019–2021', result: '83%' },
   { degree: 'Secondary', institution: 'Shyamnagar Sri Ramkrishna Vidyamandir', period: '2018–2019', result: '70.14%' },
 ] as const

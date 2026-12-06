@@ -115,7 +115,7 @@ function App() {
   usePageMetadata({
     title: 'Sourav Chowdhury | Full Stack Developer in Kolkata',
     description:
-      'Sourav Chowdhury is a Full Stack Developer in Kolkata building production apps with Next.js, React, Node.js, NestJS, MERN, PostgreSQL, and AI integrations.',
+      'Sourav Chowdhury, Full Stack Developer in Kolkata, built the current TejViral platform and Voteniti at Oneisok Digital Solution. Explore projects and case studies.',
     path: '/',
   })
 
