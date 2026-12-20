@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type ReactNode,
 } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import {
@@ -13,8 +14,6 @@ import {
   Briefcase,
   Code2,
   FileText,
-  Github,
-  Linkedin,
   Mail,
   Rocket,
   Sparkles,
@@ -174,25 +173,30 @@ const heroStats = [
   { value: '15+', label: 'Projects built', icon: Code2 },
 ] as const
 
+/*
+ * Shared size and shape of the three hero calls to action, which always sit
+ * in a 3-column grid. Column width drives each step:
+ * - phones (~105-125px columns): compact label, no icon; a label may wrap to
+ *   two lines on the narrowest phones instead of overflowing;
+ * - sm (~184px): full label and icon;
+ * - md (~130px, the stat-card columns): compact again, no icon;
+ * - lg+ (~178-184px): full label and icon, taller.
+ */
+const heroCtaSize =
+  'inline-flex h-full min-h-[48px] w-full items-center justify-center gap-1 rounded-[14px] border-[3px] px-1.5 py-2.5 text-center font-mono text-[11px] font-extrabold uppercase leading-tight tracking-[0.04em] transition-all sm:min-h-[52px] sm:gap-2 sm:whitespace-nowrap sm:px-3 sm:text-[13px] sm:tracking-[0.06em] md:min-h-[50px] md:gap-1.5 md:rounded-2xl md:px-2 md:text-[11px] md:tracking-[0.04em] lg:min-h-[56px] lg:gap-2 lg:px-3 lg:text-[13px] lg:tracking-[0.06em]'
+
+/** Icons show only where the column has room for them beside the label. */
+const heroCtaIcon = 'hidden shrink-0 sm:block md:hidden lg:block'
+
 const quickCommands = ['about', 'projects', 'contact'] as const
 
-const socialLinks = [
-  {
-    label: 'GitHub',
-    href: 'https://github.com/sourav81R',
-    icon: Github,
-  },
-  {
-    label: 'LinkedIn',
-    href: 'https://www.linkedin.com/in/souravchowdhury-2003r',
-    icon: Linkedin,
-  },
-  {
-    label: 'Email',
-    href: 'mailto:souravchowdhury0203@gmail.com',
-    icon: Mail,
-  },
-] as const
+/** One console line. Wrapped text lines up under the text, like a real terminal. */
+const TerminalRow = ({ prompt, children }: { prompt: string; children: ReactNode }) => (
+  <div className="flex gap-2">
+    <span className="shrink-0 font-bold text-emerald-400">{prompt}</span>
+    <span className="min-w-0 break-words text-gray-100">{children}</span>
+  </div>
+)
 
 const BADGE_WORDS = [
   'FULL STACK DEVELOPER',
@@ -390,6 +394,56 @@ const Hero = () => {
         }
       : null
 
+  /*
+   * The hero's three actions. Rendered twice: inside the text column from md,
+   * and below the portrait on phones. Only one copy is ever displayed.
+   */
+  const ctaButtons = (
+    <>
+      <MagneticButton className="block h-full w-full">
+        <motion.a
+          href="#projects"
+          onClick={() => recordClick('hero-view-projects')}
+          whileHover={reduceMotion ? undefined : { y: -3 }}
+          whileTap={reduceMotion ? undefined : { scale: 0.98 }}
+          className={`${heroCtaSize} border-emerald-300 bg-emerald-500 text-slate-950 shadow-[0_10px_0_0_rgb(4,120,87),0_26px_55px_-30px_rgba(16,185,129,0.8)] hover:bg-emerald-400`}
+        >
+          Featured Work
+          <ArrowUpRight size={17} aria-hidden="true" className={heroCtaIcon} />
+        </motion.a>
+      </MagneticButton>
+
+      <MagneticButton className="block h-full w-full">
+        <motion.button
+          type="button"
+          onClick={() => {
+            recordClick('hero-open-resume-preview')
+            setShowResumePreview(true)
+          }}
+          whileHover={reduceMotion ? undefined : { y: -3 }}
+          whileTap={reduceMotion ? undefined : { scale: 0.98 }}
+          className={`${heroCtaSize} border-sky-300 bg-sky-500 text-slate-950 shadow-[0_10px_0_0_rgb(3,105,161),0_26px_55px_-30px_rgba(14,165,233,0.8)] hover:bg-sky-400`}
+        >
+          <FileText size={17} aria-hidden="true" className={heroCtaIcon} />
+          Resume
+        </motion.button>
+      </MagneticButton>
+
+      <MagneticButton className="block h-full w-full">
+        <motion.a
+          href="#contact"
+          onClick={() => recordClick('hero-contact')}
+          whileHover={reduceMotion ? undefined : { y: -3 }}
+          whileTap={reduceMotion ? undefined : { scale: 0.98 }}
+          className={`${heroCtaSize} border-fuchsia-300 bg-fuchsia-600 text-white shadow-[0_10px_0_0_rgb(134,25,143),0_24px_52px_-30px_rgba(217,70,239,0.75)] hover:bg-fuchsia-500`}
+        >
+          <Mail size={17} aria-hidden="true" className={heroCtaIcon} />
+          Contact
+        </motion.a>
+      </MagneticButton>
+    </>
+  )
+
   return (
     <motion.section
       id="home"
@@ -497,25 +551,25 @@ const Hero = () => {
               </span>
             </motion.div>
 
-            {/* Tablet/desktop only: fills the text column with what a recruiter
-                needs first. Phones keep the original, tighter hero. Figures
+            {/* The value proposition shows on every screen size: it is the
+                one sentence a recruiter needs first. The stats below it are
+                tablet/desktop only, to keep the phone hero short. Figures
                 match the resume summary and the About stats. */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.32 }}
-              className="hidden md:block"
             >
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-gray-600 dark:text-gray-300 lg:text-[1.05rem]">
-                I build and ship production web platforms with{' '}
+              <p className="mt-5 max-w-xl text-[0.95rem] leading-relaxed text-gray-600 dark:text-gray-300 sm:text-base lg:text-[1.05rem]">
+                I build production web applications - from scalable APIs and{' '}
+                <span className="font-semibold text-gray-900 dark:text-white">PostgreSQL</span>{' '}
+                databases to responsive interfaces and AI-powered features - with{' '}
                 <span className="font-semibold text-gray-900 dark:text-white">
-                  Next.js, React, TypeScript, Node.js
-                </span>{' '}
-                and{' '}
-                <span className="font-semibold text-gray-900 dark:text-white">PostgreSQL</span>
-                {' '}- from business discovery and e-commerce to election management.
+                  Next.js, TypeScript and Node.js
+                </span>
+                .
               </p>
-              <dl className="mt-6 grid max-w-xl grid-cols-3 gap-3">
+              <dl className="mt-6 hidden max-w-xl grid-cols-3 gap-3 md:grid">
                 {heroStats.map((stat) => (
                   <div
                     key={stat.label}
@@ -548,76 +602,9 @@ const Hero = () => {
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.38 }}
-              className="mt-5 flex flex-wrap items-center gap-3"
+              className="mt-5 hidden gap-3 md:grid md:max-w-xl md:grid-cols-3"
             >
-              <MagneticButton>
-                <motion.a
-                  href="#projects"
-                  onClick={() => recordClick('hero-view-projects')}
-                  whileHover={reduceMotion ? undefined : { y: -3 }}
-                  whileTap={reduceMotion ? undefined : { scale: 0.98 }}
-                  className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-[14px] border-[3px] border-white px-5 py-3 font-mono text-sm font-extrabold uppercase tracking-[0.12em] text-white shadow-[0_10px_0_0_rgba(255,255,255,0.88),0_26px_55px_-30px_rgba(14,165,233,0.7)] transition-all"
-                  style={{
-                    background: 'linear-gradient(135deg, var(--accent), #10b981)',
-                  }}
-                >
-                  View Project
-                  <ArrowUpRight size={17} />
-                </motion.a>
-              </MagneticButton>
-
-              <MagneticButton>
-                <motion.button
-                  type="button"
-                  onClick={() => {
-                    recordClick('hero-open-resume-preview')
-                    setShowResumePreview(true)
-                  }}
-                  whileHover={reduceMotion ? undefined : { y: -3 }}
-                  whileTap={reduceMotion ? undefined : { scale: 0.98 }}
-                  className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-[14px] border-[3px] border-slate-200 bg-white/92 px-5 py-3 font-mono text-sm font-extrabold uppercase tracking-[0.12em] text-slate-900 shadow-[0_10px_0_0_rgba(226,232,240,0.95),0_24px_52px_-34px_rgba(15,23,42,0.28)] backdrop-blur-md transition-all hover:bg-white dark:border-white/85 dark:bg-white/10 dark:text-white dark:shadow-[0_10px_0_0_rgba(255,255,255,0.28),0_24px_52px_-34px_rgba(16,185,129,0.44)] dark:hover:bg-white/14"
-                >
-                  <FileText size={17} />
-                  Resume
-                </motion.button>
-              </MagneticButton>
-              {/* Profiles share the CTA row from sm up as icon buttons. On
-                  phones they drop to their own row with labels, as before. */}
-              <div
-                role="group"
-                aria-label="Profiles"
-                className="mt-1 flex w-full flex-wrap items-center gap-3 sm:ml-1 sm:mt-0 sm:w-auto sm:gap-2 sm:border-l sm:border-gray-200 sm:pl-4 dark:sm:border-white/10"
-              >
-              {socialLinks.map((link) => {
-                const Icon = link.icon
-
-                return (
-                  <motion.a
-                    key={link.label}
-                    href={link.href}
-                    target={link.href.startsWith('http') ? '_blank' : undefined}
-                    // rel="me" identifies these as the site owner's own
-                    // profiles, tying the GitHub/LinkedIn identities to this
-                    // person for entity disambiguation.
-                    rel={
-                      link.href.startsWith('http')
-                        ? 'me noopener noreferrer'
-                        : 'me'
-                    }
-                    whileHover={reduceMotion ? undefined : { y: -3, scale: 1.02 }}
-                    whileTap={reduceMotion ? undefined : { scale: 0.98 }}
-                    title={link.label}
-                    className="inline-flex items-center justify-center gap-2 rounded-full border border-white/12 bg-white/74 px-4 py-2.5 text-sm font-semibold text-gray-700 shadow-[0_18px_42px_-30px_rgba(15,23,42,0.26)] backdrop-blur-md transition-colors hover:text-sky-600 dark:bg-white/7 dark:text-gray-200 dark:hover:text-sky-300 sm:h-12 sm:w-12 sm:gap-0 sm:border-gray-200/80 sm:px-0 sm:py-0 dark:sm:border-white/12"
-                    onClick={() =>
-                      recordClick(`hero-social-${link.label.toLowerCase()}`)
-                    }
-                  >
-                    <Icon size={16} className="sm:h-[18px] sm:w-[18px]" />
-                    <span className="sm:sr-only">{link.label}</span>
-                  </motion.a>
-                )
-              })}
-              </div>
+              {ctaButtons}
             </motion.div>
           </div>
 
@@ -759,15 +746,27 @@ const Hero = () => {
               </motion.div>
             </motion.div>
           </div>
+
+          {/* Phones: text, then portrait, then the three actions in one row.
+              The md+ copy above is display:none here and this one is from md,
+              so assistive tech and the tab order only ever meet one set. */}
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.45 }}
+            className="grid w-full max-w-xl grid-cols-3 gap-2 sm:gap-3 md:hidden"
+          >
+            {ctaButtons}
+          </motion.div>
         </div>
 
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.5 }}
-          className="tech-frame soft-panel -mt-3 w-full max-w-5xl self-center overflow-hidden rounded-[24px] bg-[#030712]/94 p-1 font-mono text-gray-300 sm:-mt-4 lg:-mt-6"
+          className="tech-frame soft-panel w-full max-w-5xl self-center overflow-hidden rounded-[24px] bg-[#030712]/94 p-1 font-mono text-gray-300 md:-mt-4 lg:-mt-6"
         >
-          <div className="rounded-[20px] border border-white/6 bg-gradient-to-br from-[#040813] via-[#07131c] to-[#08161a] px-4 py-3.5 sm:px-5 sm:py-4">
+          <div className="rounded-[20px] border border-white/6 bg-gradient-to-br from-[#040813] via-[#07131c] to-[#08161a] px-3.5 py-3.5 sm:px-5 sm:py-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <div className="h-3 w-3 rounded-full bg-red-500/80" />
@@ -784,66 +783,77 @@ const Hero = () => {
                 when the typing animation finishes makes mobile browsers scroll
                 back to this input even while the visitor is reading below. */}
             <div
-              className="mt-4 min-h-[156px] space-y-2.5 overflow-hidden text-[16px]"
+              className="mt-4 grid overflow-hidden text-[13px] leading-relaxed sm:text-[16px] sm:leading-normal"
               onClick={() => terminalInputRef.current?.focus()}
             >
-              {typedTerminalLines.map((line, index) => (
-                <div key={`${line.text}-${index}`} className="break-words">
-                  <span className="mr-2 font-bold text-emerald-400">
-                    {line.prompt}
-                  </span>
-                  <span className="text-gray-100">{line.text}</span>
-                </div>
-              ))}
-              {liveTerminalLine ? (
-                <div className="break-words">
-                  <span className="mr-2 font-bold text-emerald-400">
-                    {liveTerminalLine.prompt}
-                  </span>
-                  <span className="text-gray-100">{liveTerminalLine.text}</span>
-                  <motion.span
-                    className="ml-1 inline-block h-4 w-2 bg-gray-400 align-middle"
-                    animate={reduceMotion ? undefined : { opacity: [1, 0, 1] }}
-                    transition={
-                      reduceMotion
-                        ? undefined
-                        : {
-                            duration: 1,
-                            repeat: Infinity,
-                            ease: 'easeInOut',
-                          }
-                    }
-                  />
-                </div>
-              ) : null}
-              {isTerminalReady ? (
-                <form onSubmit={handleTerminalSubmit} className="break-words">
-                  <label className="flex items-center">
-                    <span className="mr-2 font-bold text-emerald-400">
-                      &gt;&gt; ~
-                    </span>
-                    <input
-                      ref={terminalInputRef}
-                      value={terminalInput}
-                      onChange={(event) => setTerminalInput(event.target.value)}
-                      className="w-full bg-transparent text-gray-100 outline-none placeholder:text-gray-500"
-                      autoComplete="off"
-                      autoCapitalize="none"
-                      spellCheck={false}
-                      placeholder="type a section name or clear"
+              {/* Height reservation: the finished intro, invisible, in the same
+                  grid cell as the live text. The box is sized for the final
+                  output at every width, so typing never pushes the page down
+                  (the old fixed min-height only fit unwrapped desktop lines). */}
+              <div aria-hidden="true" className="invisible col-start-1 row-start-1 space-y-1.5 sm:space-y-2.5">
+                {terminalSequence.map((line, index) => (
+                  <TerminalRow key={index} prompt={line.prompt}>
+                    {line.text}
+                  </TerminalRow>
+                ))}
+                <div className="text-[16px]">&nbsp;</div>
+              </div>
+
+              <div className="col-start-1 row-start-1 space-y-1.5 sm:space-y-2.5">
+                {typedTerminalLines.map((line, index) => (
+                  <TerminalRow key={`${line.text}-${index}`} prompt={line.prompt}>
+                    {line.text}
+                  </TerminalRow>
+                ))}
+                {liveTerminalLine ? (
+                  <TerminalRow prompt={liveTerminalLine.prompt}>
+                    {liveTerminalLine.text}
+                    <motion.span
+                      className="ml-1 inline-block h-4 w-2 bg-gray-400 align-middle"
+                      animate={reduceMotion ? undefined : { opacity: [1, 0, 1] }}
+                      transition={
+                        reduceMotion
+                          ? undefined
+                          : {
+                              duration: 1,
+                              repeat: Infinity,
+                              ease: 'easeInOut',
+                            }
+                      }
                     />
-                  </label>
-                </form>
-              ) : null}
+                  </TerminalRow>
+                ) : null}
+                {isTerminalReady ? (
+                  <form onSubmit={handleTerminalSubmit}>
+                    <label className="flex items-center gap-2">
+                      <span className="shrink-0 font-bold text-emerald-400">
+                        &gt;&gt; ~
+                      </span>
+                      {/* 16px on every screen: iOS Safari zooms the page when
+                          an input smaller than 16px is focused. */}
+                      <input
+                        ref={terminalInputRef}
+                        value={terminalInput}
+                        onChange={(event) => setTerminalInput(event.target.value)}
+                        className="min-w-0 flex-1 bg-transparent text-[16px] text-gray-100 outline-none placeholder:text-gray-500"
+                        autoComplete="off"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        placeholder="type a section name or clear"
+                      />
+                    </label>
+                  </form>
+                ) : null}
+              </div>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center gap-2">
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
               {quickCommands.map((command) => (
                 <button
                   key={command}
                   type="button"
                   onClick={() => handleTerminalCommand(command)}
-                  className="rounded-full border border-emerald-400/20 bg-white/6 px-3 py-1.5 text-[11px] uppercase tracking-[0.22em] text-emerald-300 transition hover:bg-emerald-400/12"
+                  className="min-h-[40px] rounded-full border border-emerald-400/20 bg-white/6 px-3 py-1.5 text-[11px] uppercase tracking-[0.18em] text-emerald-300 transition hover:bg-emerald-400/12 sm:min-h-0 sm:tracking-[0.22em]"
                 >
                   {command}
                 </button>
@@ -851,7 +861,7 @@ const Hero = () => {
               <button
                 type="button"
                 onClick={startTerminalSequence}
-                className="rounded-full border border-white/12 bg-white/6 px-3 py-1.5 text-[11px] uppercase tracking-[0.22em] text-gray-300 transition hover:bg-white/10"
+                className="min-h-[40px] rounded-full border border-white/12 bg-white/6 px-3 py-1.5 text-[11px] uppercase tracking-[0.18em] text-gray-300 transition hover:bg-white/10 sm:min-h-0 sm:tracking-[0.22em]"
               >
                 restart
               </button>

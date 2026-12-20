@@ -183,7 +183,7 @@ const About = () => {
               <span className="font-semibold text-gray-900 dark:text-white">
                 AWS
               </span>{' '}
-              . He has shipped 5 live products, including
+              . He has shipped 6 client products, alongside
               business-discovery, election-management and admin platforms.
             </p>
 
@@ -284,8 +284,8 @@ const About = () => {
                 that feel intentional rather than overdesigned.
               </p>
               <p>
-                My goal is to keep growing from portfolio projects into team
-                environments where quality, communication, and momentum matter.
+                My goal is to keep growing in team environments where quality,
+                communication, and momentum matter.
               </p>
             </div>
           </motion.div>

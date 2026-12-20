@@ -81,6 +81,7 @@ export const useProjectDiscovery = ({
       .filter((entry) => (normalizedQuery ? entry.searchScore > 0 : true))
       .sort((left, right) => {
         if (right.rank !== left.rank) return right.rank - left.rank
+        // Higher recruiterPriority first; equal priorities keep drag order.
         return right.project.recruiterPriority - left.project.recruiterPriority
       })
       .map((entry) => entry.project)

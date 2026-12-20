@@ -80,8 +80,11 @@ const Contact = () => {
 
     try {
       window.location.href = `mailto:souravchowdhury0203@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+      // The form is deliberately not cleared. A mailto: link does nothing
+      // visible on a device with no mail app, and clearing would throw away
+      // what the visitor typed; the note under the buttons offers the
+      // copy-email fallback instead.
       setStatus('success')
-      setForm({ name: '', email: '', message: '' })
       setTimeout(() => setStatus('idle'), 3000)
     } catch {
       setStatus('error')
@@ -297,6 +300,20 @@ const Contact = () => {
                     Copy Recruiter Email Template
                   </button>
                 </div>
+
+                <p className="text-sm text-gray-600 dark:text-gray-400" aria-live="polite">
+                  {status === 'success'
+                    ? 'If no email app opened, '
+                    : 'No email app on this device? '}
+                  <button
+                    type="button"
+                    onClick={() => copyToClipboard('souravchowdhury0203@gmail.com', 'email-fallback')}
+                    className="font-semibold text-green-700 underline dark:text-green-400"
+                  >
+                    {copied === 'email-fallback' ? 'email address copied' : 'copy my email address'}
+                  </button>{' '}
+                  and write from any mail service.
+                </p>
               </form>
             </motion.div>
           </div>

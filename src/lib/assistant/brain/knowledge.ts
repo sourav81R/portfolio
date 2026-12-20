@@ -180,7 +180,7 @@ export const getPortfolioCards = (): PortfolioCard[] => {
       id: 'about:strengths', kind: 'about', title: 'Sourav’s engineering strengths',
       aliases: ['strengths', 'what makes him a strong developer', 'why hire sourav'],
       keywords: ['production', 'platform', 'migration', 'security', 'scale', 'end to end', 'full stack', 'reliability'],
-      body: 'Sourav’s portfolio shows end-to-end product delivery: modernizing a live 97-table, 61,767-row platform database with verified data integrity; building role-based election workflows and large geographic datasets; and shipping commerce, messaging automation, authentication, security, and AWS deployments. These examples are documented in his TejViral, Voteniti, and Oneisok work.',
+      body: 'Sourav’s portfolio shows end-to-end product delivery: building a 97-table, 61,767-row platform database with verified data integrity; building role-based election workflows and large geographic datasets; and shipping commerce, messaging automation, authentication, security, and AWS deployments. These examples are documented in his TejViral, Voteniti, and Oneisok work.',
       section: 'experience', weight: 1.1,
     },
     {

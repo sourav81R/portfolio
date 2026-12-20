@@ -36,6 +36,41 @@ export const projectTypeFilterLabels: Record<ProjectType, string> = {
   Software: 'Software',
 }
 
+/**
+ * How the work was done. Shown as a label on the project's case-study page and
+ * used there to decide whether the closed-source note applies. The projects
+ * grid does not group by it; `recruiterPriority` already keeps production work
+ * ahead of personal builds and practice projects.
+ * - `Production`: live client and company products built professionally.
+ * - `Personal`: substantial personal, internship, and team builds.
+ * - `Practice`: small fundamentals exercises.
+ */
+export type ProjectGroup = 'Production' | 'Personal' | 'Practice'
+
+export const projectGroupLabels: Record<ProjectGroup, { title: string; description: string }> = {
+  Production: {
+    title: 'Production work',
+    description: 'Live client and company products built at Oneisok Digital Solution and for independent clients.',
+  },
+  Personal: {
+    title: 'Personal and internship projects',
+    description: 'Full-stack, AI, realtime, and mobile builds outside client work.',
+  },
+  Practice: {
+    title: 'Practice projects',
+    description: 'Smaller exercises in frontend and CRUD fundamentals.',
+  },
+}
+
+/**
+ * The flagship case studies: the key projects on the resume and the strongest
+ * evidence of production engineering at Oneisok Digital Solution. They are not
+ * a separate strip on the homepage (their high `recruiterPriority` puts them
+ * first in the grid); `seo.test.ts` uses this list to require that each one
+ * has the full case-study structure.
+ */
+export const flagshipSlugs = ['tejviral', 'voteniti', 'oneisok-website'] as const
+
 export type ProjectRecord = {
   slug: string
   title: string
@@ -48,6 +83,7 @@ export type ProjectRecord = {
   tech: string[]
   category: ProjectCategory
   type: ProjectType
+  group: ProjectGroup
   featured?: boolean
   /** Omitted for closed-source professional work, which links to the live product instead. */
   github?: string
@@ -70,8 +106,8 @@ export type ProjectRecord = {
  * position in this array - see `useProjectDiscovery`. The agreed order is:
  *   TejViral (20) > Voteniti (19) > Oneisok website (18) > Satyanarayan
  *   Travel (17) > Avatar Ink (16) > Darjeeling Hair Company (15.5) >
- *   Sonam's Clothing (15) > OneisOk Legal (14)
- * followed by earlier work at 10 and below. Keep gaps unique when reordering.
+ *   Sonam's Clothing (15) > OneisOk Legal (14) > ResumeIQ (12)
+ * followed by earlier work at 9 and below. Keep gaps unique when reordering.
  */
 export const projects: ProjectRecord[] = [
   {
@@ -79,11 +115,11 @@ export const projects: ProjectRecord[] = [
     title: 'TejViral',
     role: 'Full Stack Developer',
     description:
-      'Built the current TejViral platform as a full-stack product for local-business discovery, customer and vendor services, marketing automation, digital storefronts, and online commerce.',
+      'Built the TejViral platform as a full-stack product for local-business discovery, customer and vendor services, marketing automation, digital storefronts, and online commerce.',
     problem:
-      'Local businesses needed one place to get discovered, reach nearby customers, market their services, and sell online. Since the product was already live, its data, customer accounts, URLs, and mobile-app API also had to keep working as the platform moved to a modern stack.',
+      'Local businesses needed one place to get discovered, reach nearby customers, market their services, and sell online, with separate tools for customers, vendors, partners, and admins.',
     solution:
-      'Built the current platform with Next.js 16, React 19, TypeScript, Express 5, and Supabase PostgreSQL. Delivered customer, vendor, partner, and admin workspaces alongside business search, campaign automation, Mb24h storefronts, and online shopping, while preserving the existing customer and mobile-app experience.',
+      'Built the full platform with Next.js 16, React 19, TypeScript, Express 5, and Supabase PostgreSQL: customer, vendor, partner, and admin workspaces, business search, campaign automation, Mb24h storefronts, and online shopping.',
     points: [
       'Built the business-discovery experience, including category and subcategory browsing, PIN-code and radius search, and Daily Needs suggestions informed by local searches.',
       'Delivered separate customer, vendor, partner, and admin workspaces, including partner territories and the tools each role needs to manage its work.',
@@ -91,11 +127,11 @@ export const projects: ProjectRecord[] = [
       'Launched Mb24h hosted vCards and WhatsApp stores, with themes, NFC cards, referrals, and AI-assisted card tools; also delivered the shop’s cart, coupons, shipping, payments, and vendor commissions.',
       'Added HTTP-only session cookies, Origin-based CSRF protection, role-checked admin APIs, and PostgreSQL Row Level Security for public tables.',
       'Deployed and operate the production platform on AWS EC2 with Nginx, PM2, and a GitHub Actions pipeline for reviewed releases.',
-      'Moved the live 97-table, 61,767-row database to PostgreSQL 17, checked 616,365 cell values with no mismatches, and preserved existing passwords and the mobile-app API contract.',
+      'Built the 97-table PostgreSQL 17 data layer, loaded 61,767 rows, and verified 616,365 cell values with no mismatches.',
     ],
     learnings: [
-      'Modernising a live system incrementally without breaking its mobile clients or existing user accounts',
-      'Designing additive, idempotent migrations and verifying data integrity before cut-over',
+      'Designing a multi-role platform where each workspace gets exactly the access it needs',
+      'Writing additive, idempotent database migrations and verifying data integrity before go-live',
       'Running background messaging workers safely alongside production data',
       'Owning self-managed cloud infrastructure end to end, from Nginx and PM2 to CI/CD',
     ],
@@ -119,6 +155,7 @@ export const projects: ProjectRecord[] = [
     ],
     category: 'Web',
     type: 'Software',
+    group: 'Production',
     featured: true,
     embeddable: false,
     liveUrl: 'https://tejviral.com',
@@ -138,10 +175,8 @@ export const projects: ProjectRecord[] = [
     solution:
       'Built a full-stack Next.js site where customers browse packages and destinations and send enquiries, while staff manage tours, bookings, and content from a secured admin CMS.',
     points: [
-      'Built tour package and destination discovery, customer enquiries, and booking workflows',
-      'Delivered an admin CMS so staff manage packages, destinations, gallery, and blog content without a developer',
+      'Built tour package discovery, customer enquiries, booking workflows, and an admin CMS',
       'Secured accounts with the Firebase Admin SDK, HTTP-only session cookies, and server-side role authorisation',
-      'Persisted catalogue, enquiry, and booking data in MongoDB through Mongoose models',
     ],
     learnings: [
       'Server-side session handling with HTTP-only cookies instead of client-held tokens',
@@ -159,6 +194,7 @@ export const projects: ProjectRecord[] = [
     ],
     category: 'Web',
     type: 'Full Stack',
+    group: 'Production',
     featured: true,
     embeddable: false,
     liveUrl: 'https://satyanarayan-travel.vercel.app',
@@ -198,6 +234,7 @@ export const projects: ProjectRecord[] = [
     ],
     category: 'Web',
     type: 'Frontend',
+    group: 'Production',
     featured: true,
     liveUrl: 'https://avatarinktattoostudio.in',
     bgImage: resolvePublicAsset('/images/avatar-ink.webp'),
@@ -237,6 +274,7 @@ export const projects: ProjectRecord[] = [
     ],
     category: 'Web',
     type: 'Full Stack',
+    group: 'Production',
     featured: true,
     liveUrl: 'https://sonamsclothing.com',
     bgImage: resolvePublicAsset('/images/sonams-clothing.webp'),
@@ -269,6 +307,7 @@ export const projects: ProjectRecord[] = [
     tech: ['HTML5', 'CSS3', 'JavaScript', 'Lenis', 'JSON-LD', 'Vercel', 'cPanel'],
     category: 'Web',
     type: 'Frontend',
+    group: 'Production',
     featured: true,
     embeddable: false,
     liveUrl: 'https://legal.oneisok.co',
@@ -310,6 +349,7 @@ export const projects: ProjectRecord[] = [
     ],
     category: 'Web',
     type: 'Full Stack',
+    group: 'Production',
     featured: true,
     embeddable: false,
     liveUrl: 'https://www.thedarjeelinghaircompanyunisexsalon.in/',
@@ -325,15 +365,14 @@ export const projects: ProjectRecord[] = [
     description:
       'Production Election Management System running MP, MLA, Municipal, and Panchayat election operations across India.',
     problem:
-      'Election teams manage a deep geography - state, district, constituency, block, panchayat, ward, booth - with thousands of workers per seat. Spreadsheets and ad hoc tools cannot enforce who may act at which level, and loading the whole national administrative dataset would blow past a small database tier.',
+      'Election teams work across a deep geography - constituency, block, ward, booth - and need to control who may act at which level, across several election types at once.',
     solution:
-      'Built a hierarchy-driven platform where the org chart itself is the team: real Area Master records drive every election type, area- and election-scoped RBAC gates every write, and large datasets are served on demand instead of being stored.',
+      'Built election administration on Next.js, an Express REST API, and PostgreSQL, with RBAC scoped by election and area, hierarchical area management, and an admin-managed public website.',
     points: [
-      'Modeled the full India hierarchy (543 Lok Sabha seats down to individual booths) as an authoritative Area Master seeded from ECI and LGD government datasets',
-      'Designed an on-demand data layer serving ~255k Gram Panchayats and ~97k urban Wards from bundled NDJSON, materializing single rows into Postgres only on first use to stay inside a 500 MB tier',
-      'Implemented enterprise RBAC with area- and election-scoped assignments, server-side subtree guards, and smart-delete requests routed to Super Admin approval',
-      'Cut MP hierarchy load from minutes to seconds by replacing thousands of serial per-row queries with bulk subtree materialization',
-      'Shipped the public Voteniti marketing site with an admin CMS for blogs, team, testimonials, per-page SEO, and a message inbox',
+      'Built election administration across MP, MLA, Panchayat, and Municipal levels, down to constituency, block, ward, and booth',
+      'Implemented RBAC with election- and area-specific permissions, audit logs, and performance tracking',
+      'Designed hierarchical area management with on-demand loading of large geographic datasets',
+      'Added admin-managed blog, team, and SEO pages to the public Voteniti website',
     ],
     learnings: [
       'Designing schemas against messy real-world government data and its known quirks',
@@ -345,7 +384,7 @@ export const projects: ProjectRecord[] = [
       'React 19',
       'TypeScript',
       'Node.js',
-      'Express',
+      'Express REST API',
       'PostgreSQL',
       'TanStack Query',
       'Zod',
@@ -354,32 +393,33 @@ export const projects: ProjectRecord[] = [
     ],
     category: 'Web',
     type: 'Software',
+    group: 'Production',
     featured: true,
     liveUrl: 'https://voteniti.in',
     bgImage: resolvePublicAsset('/images/voteniti.webp'),
     recruiterPriority: 19,
     impact:
-      'Nationwide election operations platform: 543 constituencies modeled, 85+ migrations, minutes-to-seconds hierarchy loads.',
+      'MP, MLA, Panchayat, and Municipal elections run on one platform down to booth level, with election- and area-scoped access control.',
   },
   {
     slug: 'oneisok-website',
     title: 'Oneisok Website & Admin Panel',
     role: 'Full Stack Developer at Oneisok Digital Solution',
     description:
-      'Company website rebuilt on Next.js 14 with a role-based admin panel and a self-service influencer portal.',
+      'Company website built on Next.js 14 with a role-based admin panel and a self-service influencer portal.',
     problem:
-      'The existing site needed a developer and a deploy for every content change, and staff had no safe way to manage services, testimonials, or influencer submissions themselves.',
+      'The company needed one place to capture and follow up on enquiries, give each team its own tools, and onboard influencers, alongside a fast, search-friendly public website.',
     solution:
-      'Rebuilt the site on the App Router with MongoDB Atlas persistence and a built-in admin panel, so HR and office staff manage content directly while the app still runs locally on bundled sample data.',
+      'Built the website and admin platform on the Next.js App Router with MongoDB Atlas and Firebase Auth: lead management, role-based dashboards for Super Admin, HR, and Office staff, an influencer portal, and reusable landing-page templates.',
     points: [
-      'Built a role-based admin panel (Super Admin, HR, Office staff) for managing site content without a deploy',
-      'Added a self-service influencer portal with profile submission and review workflows',
-      'Kept the app runnable with zero database credentials by falling back to bundled sample data for local development',
+      'Built a centralised lead management system with enquiry tracking, assignment, follow-up history, and search',
+      'Delivered role-based dashboards (Super Admin, HR, Office) and an influencer portal with KYC uploads and review workflows',
+      'Created reusable landing-page templates and improved performance, accessibility, and technical SEO',
       'Migrated existing data off Firestore onto MongoDB Atlas and scripted seeding, staff creation, and content sync',
     ],
     learnings: [
       'Structuring App Router projects so public pages and admin surfaces share logic without leaking access',
-      'Making a database-backed app pleasant to develop against with no credentials',
+      'Designing lead workflows around how staff actually assign and follow up on enquiries',
       'Planning and executing a one-off production data migration safely',
     ],
     tech: [
@@ -392,6 +432,7 @@ export const projects: ProjectRecord[] = [
     ],
     category: 'Web',
     type: 'Full Stack',
+    group: 'Production',
     featured: true,
     // Canonical host: oneisok.co 307-redirects to www, so link www directly.
     liveUrl: 'https://www.oneisok.co',
@@ -420,12 +461,15 @@ export const projects: ProjectRecord[] = [
     tech: ['Next.js 14', 'TypeScript', 'Tailwind CSS', 'Firebase', 'OpenAI'],
     category: 'AI',
     type: 'Software',
+    group: 'Personal',
     featured: true,
-    github: 'https://resume-iq-coral.vercel.app',
+    // No `github`: this previously pointed at the live demo, so a "GitHub"
+    // button opened the app instead of a repository. Add the real repo URL
+    // here if and when it is public.
     liveUrl: 'https://resume-iq-coral.vercel.app',
     bgImage: resumeIqImage,
     caseStudySlug: 'resumeiq',
-    recruiterPriority: 10,
+    recruiterPriority: 12,
     impact: 'End-to-end ATS workflow with auth, AI, scoring, and history.',
   },
   {
@@ -441,9 +485,10 @@ export const projects: ProjectRecord[] = [
       'Handled payment/media integrations and order consistency concerns',
     ],
     learnings: ['Full-stack architecture tradeoffs', 'Auth systems', 'Backend debugging'],
-    tech: ['React (Vite)', 'Node.js', 'Express.js', 'MongoDB', 'Socket.IO', 'Stripe'],
+    tech: ['React (Vite)', 'Node.js', 'Express.js', 'MongoDB', 'Socket.IO', 'Stripe', 'Redux Toolkit', 'Cloudinary / Multer'],
     category: 'Realtime',
     type: 'Full Stack',
+    group: 'Personal',
     featured: true,
     github: 'https://github.com/sourav81R/Food-App',
     liveUrl: 'https://food-app-frontend-lh2k.onrender.com/',
@@ -464,6 +509,7 @@ export const projects: ProjectRecord[] = [
     tech: ['React Native', 'Expo', 'TypeScript', 'React Navigation', 'Axios'],
     category: 'Mobile',
     type: 'Software',
+    group: 'Personal',
     featured: true,
     github: 'https://github.com/sourav81R/EstatePerks',
     liveUrl: 'https://estate-perks.vercel.app/auth/login',
@@ -485,9 +531,10 @@ export const projects: ProjectRecord[] = [
       'Fairness mechanisms for one vote per identity',
     ],
     learnings: ['WebSocket implementation', 'Authentication strategies', 'Realtime schema design'],
-    tech: ['React', 'Node.js', 'MongoDB', 'Socket.IO', 'JWT'],
+    tech: ['React', 'Node.js', 'MongoDB', 'Socket.IO', 'JWT', 'Google OAuth'],
     category: 'Realtime',
     type: 'Software',
+    group: 'Personal',
     featured: true,
     github: 'https://github.com/sourav81R/realtime-poll-app',
     liveUrl: 'https://realtime-poll-app-one.vercel.app',
@@ -499,19 +546,21 @@ export const projects: ProjectRecord[] = [
   {
     slug: 'employee-management',
     title: 'Employee Management',
-    role: 'Full Stack Learner',
-    description: 'Basic CRUD application for managing employee records through a cleaner admin workflow.',
-    problem: 'Manual employee record handling becomes slow, repetitive, and error-prone as data grows.',
-    solution: 'Built a CRUD-based full-stack interface to create, update, review, and manage employee information efficiently.',
+    role: 'Full Stack Developer',
+    description: 'HR system with four-role access control, photo and location attendance, leave allowances, and payroll.',
+    problem:
+      'HR teams tracking attendance, leave, and pay in separate sheets end up reconciling them by hand, with no record of who changed what.',
+    solution:
+      'Built a React and Express system with server-enforced roles, where check-ins, leave balances, and payroll are calculated from shared records.',
     points: [
-      'Implemented create, read, update, and delete flows for employee records',
-      'Built structured form handling and validation for data entry',
-      'Connected frontend workflows with backend persistence and auth-ready architecture',
+      'Enforced four roles (admin, HR, manager, employee) with route-level middleware on the API, mirrored by protected React routes',
+      'Built attendance check-in with optional photo and location capture, a Leaflet history map, and flags for short working days',
+      'Implemented a yearly paid-leave allowance, payroll with attendance deductions, PDF payslips, and Socket.IO notifications',
     ],
     learnings: [
-      'Data modeling for admin-facing CRUD interfaces',
-      'Form validation and state synchronization',
-      'Connecting React views to backend APIs in a maintainable way',
+      'Role checks on the server, with front-end guards only as a convenience',
+      'Keeping pay and leave rules in one place so every screen agrees',
+      'Restructuring a single server file into routes, controllers, and services as features grew',
     ],
     tech: [
       'React 18',
@@ -523,44 +572,50 @@ export const projects: ProjectRecord[] = [
       'Mongoose',
       'JWT',
       'bcryptjs',
+      'Socket.IO',
+      'PDFKit',
       'helmet',
       'cors',
       'express-rate-limit',
       'nodemailer',
+      'React Leaflet',
     ],
     category: 'Web',
     type: 'Full Stack',
+    group: 'Personal',
     github: 'https://github.com/sourav81R/Employee-Management',
     liveUrl: 'https://employee-management-ivory-mu.vercel.app/login',
     bgImage: resolvePublicAsset('/employee.jpeg'),
-    recruiterPriority: 6,
-    impact: 'Shows practical CRUD, API integration, and full-stack workflow fundamentals.',
+    recruiterPriority: 7.5,
+    impact: 'Role-based HR workflows where attendance and leave feed payroll directly, instead of being reconciled by hand.',
   },
   {
     slug: 'quiz-app',
     title: 'Quiz App',
-    role: 'Frontend Developer',
-    description: 'Interactive quiz experience with dynamic questions, scoring, and instant feedback.',
-    problem: 'Static quizzes often feel flat and do not provide clear feedback loops for users.',
-    solution: 'Created a responsive quiz interface with score tracking, state-driven progression, and lightweight UX feedback.',
+    role: 'Full Stack Developer',
+    description: 'Levelled quiz game with timed questions, spoken prompts, accounts, a leaderboard, and an admin console.',
+    problem: 'One-off quizzes give players no saved progress and no reason to come back.',
+    solution:
+      'Built a framework-free JavaScript game on an Express and MongoDB API, with levels that unlock in order, accounts, a leaderboard, and question authoring.',
     points: [
-      'Built dynamic question progression with score calculation',
-      'Handled answer selection and result-state transitions cleanly',
-      'Designed a simple interface focused on usability and clarity',
+      'Split topics into timed ten-question levels, where 8 correct answers unlock the next level',
+      'Added email and password sign-in with JWT sessions alongside Google sign-in verified on the server with the Firebase Admin SDK',
+      'Read questions aloud with the Web Speech API and served a bundled question bank when the database is unreachable',
     ],
     learnings: [
-      'Conditional rendering for interactive flows',
-      'State-driven UI updates',
-      'Designing small apps with clear user feedback',
+      'Timer, audio, and level gates interact in ways that cause most of the bugs',
+      'Ownership checks must recognise both database users and Firebase users',
+      'A static fallback dataset keeps a demo playable through database outages',
     ],
-    tech: ['React', 'JavaScript', 'CSS', 'Vercel'],
+    tech: ['JavaScript', 'Node.js', 'Express', 'MongoDB / Mongoose', 'Firebase Auth', 'JWT', 'Web Speech API'],
     category: 'Web',
-    type: 'Frontend',
+    type: 'Full Stack',
+    group: 'Practice',
     github: 'https://github.com/sourav81R/Quiz-App',
     liveUrl: 'https://quiz-app-ebon-five-26.vercel.app',
     bgImage: resolvePublicAsset('/quiz.png'),
     recruiterPriority: 5,
-    impact: 'Demonstrates clean frontend logic for interactive user flows.',
+    impact: 'Levelled quiz game with saved progress, a leaderboard, and play that continues through database outages.',
   },
   {
     slug: 'currency-converter',
@@ -582,6 +637,7 @@ export const projects: ProjectRecord[] = [
     tech: ['HTML', 'CSS', 'JavaScript', 'Exchange Rate API', 'GitHub Pages'],
     category: 'Web',
     type: 'Frontend',
+    group: 'Practice',
     github: 'https://github.com/sourav81R/Currency-Converter',
     liveUrl: 'https://sourav81r.github.io/Currency-Converter/',
     bgImage: resolvePublicAsset('/images/currency.png'),
@@ -608,6 +664,7 @@ export const projects: ProjectRecord[] = [
     tech: ['HTML', 'CSS', 'JavaScript', 'GitHub Pages'],
     category: 'Web',
     type: 'Frontend',
+    group: 'Practice',
     github: 'https://github.com/sourav81R/Rock-Paper-Scissor',
     liveUrl: 'https://sourav81r.github.io/Rock-Paper-Scissor/',
     bgImage: resolvePublicAsset('/images/game.jpeg'),
@@ -620,14 +677,24 @@ export const projects: ProjectRecord[] = [
     role: 'Team Member & Frontend Lead',
     description: 'AI-powered platform to detect fake news and deepfake content.',
     problem: 'AI-generated misinformation is difficult to verify quickly and reliably.',
-    solution: 'Built a real-time verification dashboard using React and API-driven validation.',
-    points: ['Designed data-heavy UI components', 'Integrated verification APIs', 'Handled error states and edge cases'],
-    learnings: ['Scalable UI design', 'API performance optimization', 'Team collaboration'],
-    tech: ['React', 'JavaScript', 'REST APIs'],
+    solution:
+      'Built the verification interface of a Next.js app whose Genkit flows check text, images, and video links with Gemini, falling back to Groq models.',
+    points: [
+      'Led the frontend for text, image, and video checks and their data-heavy result views',
+      'Wired the interface to the analysis server actions',
+      'Designed the error and fallback states, so a degraded answer is labelled rather than hidden',
+    ],
+    learnings: [
+      'Structured model output still needs server-side normalisation before the UI can trust it',
+      'A fallback is only honest if the interface says which path produced the answer',
+      'A shared result shape makes it easier to coordinate UI work with teammates’ backend flows',
+    ],
+    tech: ['Next.js 15', 'TypeScript', 'Genkit', 'Gemini', 'Groq', 'Firebase', 'Tailwind CSS'],
     category: 'AI',
     type: 'Software',
+    group: 'Personal',
     featured: true,
-    github: 'https://github.com/sourav81R/VerifyAI',
+    github: 'https://github.com/HakkanShah/VerifyAI',
     liveUrl: 'https://verifyai.is-a.software/',
     bgImage: resolvePublicAsset('/images/verifyai.jpeg'),
     recruiterPriority: 7,
@@ -649,6 +716,7 @@ export const projects: ProjectRecord[] = [
     tech: ['Python', 'Flask', 'JavaScript', 'SQLite', 'TensorFlow/Keras', 'Leaflet'],
     category: 'AI',
     type: 'Software',
+    group: 'Personal',
     github: 'https://github.com/sourav81R/weather-forecasting-religion-language',
     liveUrl: 'https://weather-forecasting-religion-langua.vercel.app/',
     bgImage: resolvePublicAsset('/images/weather.jpeg'),

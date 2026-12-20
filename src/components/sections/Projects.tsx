@@ -59,6 +59,9 @@ const handleCoverError = (
   image.src = projectFallbackImage
 }
 const INITIAL_VISIBLE_PROJECTS = 6
+
+const caseStudyPath = (project: ProjectRecord) =>
+  `/case-studies/${project.caseStudySlug ?? project.slug}`
 const mobileSpinKeyframes = [0, 90, 180, 270, 360]
 const mobileSpinTransition: Transition = {
   duration: 0.7,
@@ -161,10 +164,16 @@ const Projects = () => {
               Live client products, platforms, and personal builds.
             </p>
             <p className="mx-auto mt-4 max-w-3xl text-sm leading-relaxed text-gray-700 dark:text-gray-300">
-              Sourav Chowdhury built the current <Link to="/case-studies/tejviral" className="underline">TejViral platform</Link>
-              {' '}and <Link to="/case-studies/voteniti" className="underline">Voteniti election-management platform</Link>
-              {' '}as a Full Stack Developer at Oneisok Digital Solution. Read the engineering case studies
-              for his contributions to frontend websites, full-stack applications, and software products.
+              Sourav Chowdhury built the{' '}
+              <Link to="/case-studies/tejviral" className="underline">
+                TejViral platform
+              </Link>{' '}
+              and{' '}
+              <Link to="/case-studies/voteniti" className="underline">
+                Voteniti election-management platform
+              </Link>{' '}
+              as a Full Stack Developer at Oneisok Digital Solution. Read the engineering case studies for his
+              contributions to frontend websites, full-stack applications, and software products.
             </p>
           </div>
 
@@ -225,7 +234,7 @@ const Projects = () => {
 
           <motion.div layout className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
             <AnimatePresence>
-              {visibleProjects.map((project) => (
+              {visibleProjects.map((project) =>
                 (() => {
                   const isHovered = hoveredProjectSlug === project.slug
                   const projectTapCount = projectTapRotations[project.slug] ?? 0
@@ -292,7 +301,7 @@ const Projects = () => {
                       <div className="relative h-52 overflow-hidden">
                         <img
                           src={project.bgImage}
-                          alt={project.title}
+                          alt={`${project.title} screenshot`}
                           loading="lazy"
                           decoding="async"
                           onError={handleCoverError}
@@ -355,7 +364,7 @@ const Projects = () => {
                             Preview
                           </button>
                           <Link
-                            to={`/case-studies/${project.caseStudySlug ?? project.slug}`}
+                            to={caseStudyPath(project)}
                             className="rounded-full border border-sky-500/30 px-4 py-2 text-sm font-semibold text-sky-700 dark:text-sky-300"
                           >
                             Case study
@@ -379,7 +388,7 @@ const Projects = () => {
                     </motion.article>
                   )
                 })()
-              ))}
+              )}
             </AnimatePresence>
           </motion.div>
 

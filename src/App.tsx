@@ -63,8 +63,10 @@ const sectionOrder = [
 const SECTION_MIN_HEIGHTS: Record<string, number> = {
   about: 1600,
   experience: 1900,
-  skills: 3300,
-  // Re-measured after adding the project-type and domain filter rows.
+  // +350px for the Testing & Quality category.
+  skills: 3650,
+  // Header, filter rows and the first six cards. The three "Recommended"
+  // cards appear only after a search, so they are not reserved here.
   projects: 3400,
   github: 1150,
   education: 2350,
@@ -115,7 +117,7 @@ function App() {
   usePageMetadata({
     title: 'Sourav Chowdhury | Full Stack Developer in Kolkata',
     description:
-      'Sourav Chowdhury, Full Stack Developer in Kolkata, built the current TejViral platform and Voteniti at Oneisok Digital Solution. Explore projects and case studies.',
+      'Sourav Chowdhury, Full Stack Developer in Kolkata, built the TejViral platform and Voteniti at Oneisok Digital Solution. Explore projects and case studies.',
     path: '/',
   })
 
@@ -194,6 +196,19 @@ function App() {
 
   return (
     <div className="relative min-h-screen bg-transparent text-gray-900 dark:text-gray-300">
+      {/* First focusable element: lets keyboard users skip the navbar. */}
+      <a
+        href="#main-content"
+        onClick={(event) => {
+          event.preventDefault()
+          const main = document.getElementById('main-content')
+          main?.focus({ preventScroll: true })
+          if (main) scrollTo(main, { immediate: true })
+        }}
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-lg focus:bg-gray-900 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:outline-none focus:ring-2 focus:ring-emerald-400 dark:focus:bg-white dark:focus:text-black"
+      >
+        Skip to main content
+      </a>
       <CommandPalette />
       <PwaInstallPrompt />
       <AmbientBackground />
@@ -204,6 +219,7 @@ function App() {
         <OpenToWorkBanner />
         <Navbar />
 
+        <main id="main-content" tabIndex={-1} className="outline-none">
         <Hero />
         <LazySection id="about" title="About" activeHash={activeHash} sectionIndex={0}><About /></LazySection>
         <LazySection id="experience" title="Experience" activeHash={activeHash} sectionIndex={1}><Experience /></LazySection>
@@ -213,6 +229,7 @@ function App() {
         <LazySection id="education" title="Education" activeHash={activeHash} sectionIndex={5}><Education /></LazySection>
         <LazySection id="certifications" title="Certifications" activeHash={activeHash} sectionIndex={6}><Certifications /></LazySection>
         <LazySection id="contact" title="Contact" activeHash={activeHash} sectionIndex={7}><Contact /></LazySection>
+        </main>
         <Footer />
       </div>
     </div>

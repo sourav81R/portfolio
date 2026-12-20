@@ -27,7 +27,7 @@ export const getCaseStudySeo = (study: CaseStudy, imageUrl: string): CaseStudySe
   const path = `/case-studies/${study.slug}`
   const canonicalUrl = `${SITE_URL}${path}`
   const description = study.slug === 'tejviral'
-    ? 'Sourav Chowdhury built the current TejViral platform at Oneisok Digital Solution. Explore the Next.js rebuild, PostgreSQL migration, commerce, and AWS deployment.'
+    ? 'Sourav Chowdhury built the TejViral platform at Oneisok Digital Solution. Explore its Next.js architecture, PostgreSQL data layer, commerce, and AWS deployment.'
     : study.slug === 'voteniti'
       ? 'Sourav Chowdhury built Voteniti at Oneisok Digital Solution. Explore the election-management platform, India-wide hierarchy, scoped access, and PostgreSQL design.'
       : `${study.title}: a case study by Sourav Chowdhury. ${study.summary}`

@@ -48,6 +48,9 @@ import {
   Binary,
   Volume2,
   VolumeX,
+  FlaskConical,
+  Gauge,
+  Accessibility,
   type LucideIcon,
 } from 'lucide-react'
 import {
@@ -126,6 +129,16 @@ const skillCategories = [
       { name: 'Firebase', icon: Cloud, color: '#FFCA28' },
       { name: 'Object Storage', icon: HardDrive, color: '#38bdf8' },
       { name: 'Deployment & Hosting', icon: Rocket, color: '#22c55e' },
+    ],
+  },
+  {
+    title: 'Testing & Quality',
+    icon: FlaskConical,
+    skills: [
+      { name: 'Vitest', icon: FlaskConical, color: '#729B1B' },
+      { name: 'Testing Library', icon: ShieldCheck, color: '#E33332' },
+      { name: 'Lighthouse', icon: Gauge, color: '#F44B21' },
+      { name: 'WCAG Accessibility', icon: Accessibility, color: '#0EA5E9' },
     ],
   },
   {

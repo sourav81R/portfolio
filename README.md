@@ -236,9 +236,13 @@ than markup:
   (2 tests) fails when the assistant allowlist is stale.
 - [`src/lib/assistant/assistantApi.test.ts`](./src/lib/assistant/assistantApi.test.ts)
   (3 tests) covers the API handler, including that invented context is dropped.
-- [`scripts/seo.test.ts`](./scripts/seo.test.ts) (9 tests) covers the homepage
-  JSON-LD, the case-study prerender, route modulepreloads, the sitemap, full
-  project coverage, and TejViral/Voteniti attribution and college details.
+- [`scripts/seo.test.ts`](./scripts/seo.test.ts) (15 tests) covers the homepage
+  JSON-LD and crawler copy (including the education date's en dash), the
+  case-study prerender, route modulepreloads, the sitemap, full project
+  coverage, TejViral/Voteniti attribution and college details, and case-study
+  content quality: no repeated TL;DR facts, GitHub links that point at GitHub,
+  a method for every self-reported figure, complete flagship studies, and no
+  pair of case-study pages sharing a quarter or more of their crawler text.
 
 **Run tests through `npm test`, not `npx vitest` directly.** On Windows, a
 folder opened as `d:\...` (lowercase drive, as VS Code often does) makes Vitest
@@ -325,22 +329,39 @@ write-up, [`src/data/caseStudies.ts`](./src/data/caseStudies.ts). Then run
 There are currently 18 projects and 18 case studies. Each project carries two
 classifications:
 
-- `type` - the primary filter in the projects section: `Frontend` (5),
-  `Full Stack` (6), or `Software` (7). Labels live in `projectTypeLabels` /
+- `type` - the primary filter in the projects section: `Frontend` (4),
+  `Full Stack` (7), or `Software` (7). Labels live in `projectTypeLabels` /
   `projectTypeFilterLabels`, and the chip order is `projectTypes`, all in
   `projects.ts`. The chip counts come from `useProjectDiscovery` and respect the
   domain, featured, and search filters, so a count always matches what clicking
   the chip shows.
 - `category` - the secondary "Domain" filter: `Web`, `AI`, `Mobile`, `Realtime`.
 
+### Layout
+
+The Projects section is a header, the filter panel, and one grid. The header
+links the TejViral and Voteniti case studies by name. The grid shows six
+cards, then "N more projects available" with a View More / View Less toggle.
+Each card shows the cover, type, role, description, the first four
+technologies, and Preview / Case study / Live actions. The `impact` line
+appears on cards only in recruiter mode, as "Recruiter Highlight".
+
+`flagshipSlugs` in `projects.ts` (TejViral, Voteniti, Oneisok) is not a
+separate strip on the page; it marks the studies `seo.test.ts` requires to
+be complete. Every project also has a `group` (`Production`, `Personal` or
+`Practice`), shown as a label on its case-study page. The grid has no group
+headings.
+
 ### Project order
 
-The grid is sorted by `recruiterPriority` (highest first), not by array position
-or by the drag order saved in `localStorage`. Drag order only breaks ties between
-equal priorities. The current order is TejViral (20), Voteniti (19), the
-Oneisok website (18), Satyanarayan Travel (17), Avatar Ink (16), Darjeeling
-Hair Company (15.5), Sonam's Clothing (15), and OneisOk Legal (14), followed by
-earlier work at 10 and below (where some ties exist and fall back to drag order).
+The grid is sorted by `recruiterPriority` (highest first), not by array
+position or by the drag order saved in `localStorage`. Drag order only breaks
+ties between equal priorities. A search ranks by relevance first. The current
+order is TejViral (20), Voteniti (19), the Oneisok website (18), Satyanarayan
+Travel (17), Avatar Ink (16), Darjeeling Hair Company (15.5), Sonam's Clothing
+(15), OneisOk Legal (14) and ResumeIQ (12), followed by earlier work at 9 and
+below (where some ties exist and fall back to drag order). The priorities
+already keep production work ahead of personal builds and practice projects.
 To promote a project, raise its `recruiterPriority`; keep the top values unique
 so ties do not fall back to per-visitor drag order.
 
@@ -348,14 +369,42 @@ so ties do not fall back to per-visitor drag order.
 
 Every project has a `/case-studies/<slug>` route, covering Frontend, Full Stack,
 and Software work. The route uses `caseStudySlug` when supplied, otherwise the
-project's own slug. Existing long-form studies retain their editorial content;
-the remaining studies reuse the published problem, solution, contributions,
-outcome, stack, and learnings from `projects.ts` to avoid content drift.
+project's own slug.
 
-TejViral (`/case-studies/tejviral`) and Voteniti (`/case-studies/voteniti`) have
-explicit developer attribution and visible questions answering who built them.
-TejViral credits Sourav for the current platform rebuild, not its original
-founding. Voteniti credits his full-stack work at Oneisok Digital Solution.
+Long-form studies (TejViral, Voteniti, Oneisok, ResumeIQ, Foodooza, PollRoom,
+EstatePerks, VerifyAI, Quiz App, Employee Management) live in `detailedCaseStudies`. The page renders them in this
+order: one-line outcome (`summary`), role, timeline and ownership, the TL;DR,
+problem and constraints, a data-driven architecture diagram (`diagram`),
+architecture detail, key decisions, results and methodology, lessons and
+trade-offs, questions, a confidentiality note for closed-source work, and an
+"About the developer" bio.
+Empty sections are skipped. Title, role, stack, live URL and group always come from
+the project record, so a study cannot drift from its card.
+
+The remaining studies are derived from `projects.ts` and state each fact once:
+the TL;DR carries problem, approach and result, and the contributions list
+carries the detail. `seo.test.ts` fails if a TL;DR sentence is repeated
+elsewhere on the page.
+
+Derived studies deliberately omit the "About the developer" bio (`longForm`
+is false). On a 150-word page that fixed paragraph was a third of the text,
+so a duplicate-content crawl reported every derived page as a partial copy of
+the others. Keep shared, fixed copy off case-study pages; `seo.test.ts` fails
+if any two pages share 25% or more of their crawler-visible text.
+
+**Metrics:** set `basis: 'self-reported'` on any measured figure, with a
+`method` explaining how it was obtained (a test enforces this). The page
+labels those figures and notes that they are not independently verified.
+Questions are only for genuinely new information; do not restate the page.
+`github` must point at github.com (also enforced), so a "Source code" button
+never opens a demo.
+
+TejViral (`/case-studies/tejviral`) and Voteniti (`/case-studies/voteniti`)
+attribute the work through a visible "Who built ...?" question whose answer is
+the developer credit (the standalone attribution paragraph was removed).
+TejViral credits Sourav for building the full platform at Oneisok Digital
+Solution; do not describe it as a rebuild or conversion. Voteniti credits his
+full-stack work at Oneisok Digital Solution.
 Team projects retain their narrower contribution roles. Do not add unsupported
 ownership claims, client testimonials, traffic figures, or performance metrics.
 
@@ -372,7 +421,7 @@ location was checked against [GKCEM's contact page](https://www.gkcem.ac.in/cont
 
 ### Closed-source work
 
-Professional and client work (Voteniti, the oneisok.co rebuild, OneisOk Legal,
+Professional and client work (Voteniti, the oneisok.co website, OneisOk Legal,
 TejViral, Satyanarayan Travel, Avatar Ink, Darjeeling Hair Company, and Sonam's
 Clothing) is listed in
 `projects.ts` and now has public case studies describing the published engineering

@@ -44,7 +44,7 @@ const experienceData: ExperienceEntry[] = [
       'Voteniti - Designed hierarchical area management with on-demand loading of large geographic datasets (~255k Gram Panchayats and ~97k urban Wards), so the database stays small.',
       'Voteniti - Replaced thousands of serial per-row queries with bulk subtree loading, cutting MP hierarchy load from minutes to seconds.',
       'Voteniti - Added an admin-managed CMS for blogs, team, testimonials, and per-page SEO on the public site.',
-      'Oneisok website - Rebuilt oneisok.co on Next.js 14 with a centralised lead management system, role-based dashboards (Super Admin, HR, Office), and an influencer portal with KYC uploads and review workflows.',
+      'Oneisok website - Built oneisok.co on Next.js 14 with a centralised lead management system, role-based dashboards (Super Admin, HR, Office), and an influencer portal with KYC uploads and review workflows.',
       'OneisOk Legal - Built legal.oneisok.co, a zero-build static site with 35+ data-driven service pages that deploys unchanged to Vercel and cPanel.',
       'Across projects - Deliver CMS and multilingual UI features end to end, improve performance, technical SEO, and security, and own production deployment workflows.',
     ],

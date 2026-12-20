@@ -17,12 +17,17 @@ type CaseStudyLike = {
   tldr: { problem: string; built: string; result: string }
   image: string
   attribution?: string
+  ownership?: string
   problem?: string[]
+  constraints?: string[]
+  diagram?: { layer: string; nodes: { name: string; detail: string }[] }[]
   architecture?: { title: string; items: string[] }[]
-  impactMetrics?: { label: string; value: string; detail: string }[]
+  impactMetrics?: { label: string; value: string; detail: string; basis?: string; method?: string }[]
   keyDecisions?: string[]
   learnings?: string[]
+  confidentiality?: string
   questions?: { question: string; answer: string }[]
+  longForm?: boolean
 }
 
 type SeoLike = {
@@ -119,14 +124,20 @@ export const renderCaseStudyHtml = (template: string, study: CaseStudyLike, seo:
       `      <h1>${escapeHtml(study.title)} - Case Study by Sourav Chowdhury</h1>`,
       `      <p>${escapeHtml(study.summary)}</p>`,
       `      <p>By <a href="${SITE_URL}/">Sourav Chowdhury</a></p>`,
-      ...(study.attribution ? [`      <p>${escapeHtml(study.attribution)}</p>`] : []),
       `      <p>Role: ${escapeHtml(study.role)}${study.duration ? ` (${escapeHtml(study.duration)})` : ''}. Technologies: ${escapeHtml(study.tech.join(', '))}.</p>`,
+      ...(study.ownership ? [`      <p>What I owned: ${escapeHtml(study.ownership)}</p>`] : []),
       `      <p>Problem: ${escapeHtml(study.tldr.problem)}</p>`,
       `      <p>What was built: ${escapeHtml(study.tldr.built)}</p>`,
       `      <p>Result: ${escapeHtml(study.tldr.result)}</p>`,
       ...renderStudyDetails(study),
-      `      <h2>About the developer</h2><p>Sourav Chowdhury is a Full Stack Developer in Kolkata and a Computer Science &amp; Engineering graduate (2022–2026) of <a href="${COLLEGE.url}">${escapeHtml(COLLEGE.name)} (${COLLEGE.shortName})</a>, ${escapeHtml(COLLEGE.location)}.</p>`,
-      `      <p><a href="${SITE_URL}/">Sourav Chowdhury - Full Stack Developer portfolio</a></p>`,
+      // Same rule as CaseStudyPage: the fixed bio only on long-form studies,
+      // so short pages are not mostly shared boilerplate. The "By" link above
+      // and the JSON-LD author already tie every page to the Person entity.
+      ...(study.longForm
+        ? [
+            `      <h2>About the developer</h2><p>Sourav Chowdhury is a Full Stack Developer in Kolkata and a Computer Science &amp; Engineering graduate (2022&ndash;2026) of <a href="${COLLEGE.url}">${escapeHtml(COLLEGE.name)} (${COLLEGE.shortName})</a>, ${escapeHtml(COLLEGE.location)}.</p>`,
+          ]
+        : []),
       '    </div>',
     ].join('\n'),
     'seo-fallback block'
@@ -135,15 +146,27 @@ export const renderCaseStudyHtml = (template: string, study: CaseStudyLike, seo:
   return html
 }
 
+/** Mirrors CaseStudyPage's section order, and skips empty sections as it does. */
 const renderStudyDetails = (study: CaseStudyLike): string[] => {
   const list = (items: string[]) => `<ul>${items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`
+  const has = <T,>(items?: T[]): items is T[] => Boolean(items && items.length > 0)
+  const metric = (item: NonNullable<CaseStudyLike['impactMetrics']>[number]) =>
+    `<li>${escapeHtml(item.label)}: ${escapeHtml(item.value)}. ${escapeHtml(item.detail)}${
+      item.basis === 'self-reported' ? ' (Self-reported.)' : ''
+    }${item.method ? ` Method: ${escapeHtml(item.method)}` : ''}</li>`
   return [
-    ...(study.problem ? [`<h2>Problem</h2>${list(study.problem)}`] : []),
-    ...(study.architecture ?? []).map((section) => `<h2>${escapeHtml(section.title)}</h2>${list(section.items)}`),
-    ...(study.impactMetrics ?? []).map((metric) => `<h2>${escapeHtml(metric.label)}</h2><p>${escapeHtml(metric.value)}: ${escapeHtml(metric.detail)}</p>`),
-    ...(study.keyDecisions ? [`<h2>Key decisions</h2>${list(study.keyDecisions)}`] : []),
-    ...(study.learnings ? [`<h2>What I learned</h2>${list(study.learnings)}`] : []),
+    ...(has(study.problem) ? [`<h2>Problem</h2>${list(study.problem)}`] : []),
+    ...(has(study.constraints) ? [`<h2>Constraints</h2>${list(study.constraints)}`] : []),
+    '<h2>Architecture</h2>',
+    ...(has(study.diagram)
+      ? [list(study.diagram.map((layer) => `${layer.layer}: ${layer.nodes.map((node) => `${node.name} (${node.detail})`).join('; ')}`))]
+      : []),
+    ...(study.architecture ?? []).map((section) => `<h3>${escapeHtml(section.title)}</h3>${list(section.items)}`),
+    ...(has(study.keyDecisions) ? [`<h2>Key engineering decisions</h2>${list(study.keyDecisions)}`] : []),
+    ...(has(study.impactMetrics) ? [`<h2>Results and methodology</h2><ul>${study.impactMetrics.map(metric).join('')}</ul>`] : []),
+    ...(has(study.learnings) ? [`<h2>Lessons and trade-offs</h2>${list(study.learnings)}`] : []),
     ...(study.questions ?? []).map(({ question, answer }) => `<h2>${escapeHtml(question)}</h2><p>${escapeHtml(answer)}</p>`),
+    ...(study.confidentiality ? [`<p>${escapeHtml(study.confidentiality)}</p>`] : []),
   ]
 }
 
