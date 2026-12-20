@@ -339,8 +339,7 @@ classifications:
 
 ### Layout
 
-The Projects section is a header, the filter panel, and one grid. The header
-links the TejViral and Voteniti case studies by name. The grid shows six
+The Projects section is a header, the filter panel, and one grid. The grid shows six
 cards, then "N more projects available" with a View More / View Less toggle.
 Each card shows the cover, type, role, description, the first four
 technologies, and Preview / Case study / Live actions. The `impact` line

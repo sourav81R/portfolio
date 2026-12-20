@@ -163,18 +163,6 @@ const Projects = () => {
             <p className="mx-auto mt-2 max-w-2xl text-sm text-gray-600 dark:text-gray-400 sm:text-base">
               Live client products, platforms, and personal builds.
             </p>
-            <p className="mx-auto mt-4 max-w-3xl text-sm leading-relaxed text-gray-700 dark:text-gray-300">
-              Sourav Chowdhury built the{' '}
-              <Link to="/case-studies/tejviral" className="underline">
-                TejViral platform
-              </Link>{' '}
-              and{' '}
-              <Link to="/case-studies/voteniti" className="underline">
-                Voteniti election-management platform
-              </Link>{' '}
-              as a Full Stack Developer at Oneisok Digital Solution. Read the engineering case studies for his
-              contributions to frontend websites, full-stack applications, and software products.
-            </p>
           </div>
 
           <ProjectFilterPanel
